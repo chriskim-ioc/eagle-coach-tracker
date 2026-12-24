@@ -25,6 +25,24 @@ const router = createRouter({
       component: () => import('../views/BorView.vue'),
     },
     {
+      path: '/app/units',
+      name: 'units',
+      component: () => import('../views/UnitsView.vue'),
+      meta: { requiresCoach: true },
+    },
+    {
+      path: '/app/scouts',
+      name: 'scouts',
+      component: () => import('../views/ScoutsView.vue'),
+      meta: { requiresCoach: true },
+    },
+    {
+      path: '/app/scouts/:id',
+      name: 'scout-detail',
+      component: () => import('../views/ScoutDetailView.vue'),
+      meta: { requiresCoach: true },
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('../views/NotFoundView.vue'),
