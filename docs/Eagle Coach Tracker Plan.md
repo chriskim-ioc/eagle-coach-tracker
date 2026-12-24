@@ -1424,3 +1424,104 @@ service cloud.firestore {
 - Use `serverTimestamp()` for `createdAt` and `updatedAt`, and the stage date (a `YYYY-MM-DD` string, per D2) for `stageDates.collecting_documents`.
 
 Cards for Phase 1B through Phase 5 follow this same format. Ask for the next batch once Phase 1A is verified, so the cards can be adjusted to what was actually built.
+
+## Task cards: Phase 1B (micro-steps)
+
+These cards are cut into numbered sub-steps (S1, S2, ...). Each sub-step is small enough to give to the agent on its own, and each ends with a **Check** you can run. If the agent struggles with a whole card, hand it one sub-step at a time and run the check before moving on. Business rules go into `shared/` first (with tests), then the API wrapper, then the screen.
+
+### Card T1.5b: scout schema additions (do this before T1.6)
+
+Later tasks need a few extra fields, so add them now.
+
+- **S1.** In `shared/src/schemas/scout.ts`, add: `progress` (`{ completed: number, total: number, needsCorrection: number }`), `eagleEarnedDate` (optional `YYYY-MM-DD` string), and optional nullable strings `scoutTokenHash` and `borTokenHash`. In `schemas/unit.ts`, add optional nullable `leaderTokenHash`.
+- **S2.** In `schemas/activity.ts`, make `kind` one of `requirement_status`, `stage_change`, `link_issued`, `link_revoked`, `bor_update`, and add optional `key`, `from`, and `to` strings.
+- **S3.** In `createScout` (T1.5), set `progress` to `{ completed: 0, total: 8, needsCorrection: 0 }`. If you already created test scouts, delete and recreate them in the emulator.
+
+**Check:** `npm test` passes in `shared/`, and a newly created scout shows a `progress` field in the Emulator UI.
+
+### Card T1.6: requirement checklist with review controls
+
+- **S1. Labels.** Create `shared/src/labels.ts` (or extend it) with `requirementLabels`, a map from each requirement key to its label: `project_plan` is “Project plan (workbook)”, `project_report` is “Project report”, `letter_1` to `letter_4` are “Letter of recommendation 1” to “Letter of recommendation 4”, `statement_of_ambition` is “Statement of ambition”, `rank_application` is “Eagle Scout rank application”. Add `stageLabels`: “Collecting documents”, “Submitted to council”, “Council approved”, “Board of Review scheduled”, “Board of Review passed”, “Final application sent to council”, “Done”. **Check:** a test confirms every key and every stage has a non-empty label.
+- **S2. Update rule.** In `schemas/requirement.ts`, add `requirementUpdateSchema` with `status`, `message` (max 500 characters, default empty), and `coachNotes` (max 2000, default empty). If `status` is `needs_correction` and `message.trim()` is empty, fail with the error “Tell the scout what to fix.” on the `message` field. **Check:** tests for needs\_correction with an empty message (fails), a whitespace-only message (fails), a real message (passes), and `complete` with an empty message (passes).
+- **S3. Summary helper.** In `logic/progressSummary.ts`, add `progressSummary(requirements)` returning `{ completed, total, needsCorrection }`. **Check:** a test with 3 complete, 2 needs\_correction, and 3 not\_submitted returns `{ completed: 3, total: 8, needsCorrection: 2 }`.
+- **S4. API wrapper.** In `web/src/lib/api/requirements.ts`, add `listRequirements(scoutId)` and `saveRequirement(coachUid, scoutId, key, update, previousStatus, nextList)`. `saveRequirement` uses one `writeBatch` that (a) updates the requirement document with the new fields plus `updatedAt: serverTimestamp()` and `updatedBy: coachUid`, (b) updates the scout document’s `progress` with `progressSummary(nextList)` and `updatedAt`, and (c) only when the status changed, adds an `activity` document `{ at, by, kind: 'requirement_status', key, from, to }`. The activity entry never contains the message or the coach notes. **Check:** none yet; this is tested through the UI in S6.
+- **S5. Composable.** `web/src/composables/useRequirements.ts` loads the list for a scout and exposes `requirements`, `isLoading`, `errorMessage`, `save(key, update)`, and computed `progress` and `attention` (using the shared functions).
+- **S6. Components.** Create `components/scouts/RequirementRow.vue` (label, `StatusChip`, status select, message box shown only for `needs_correction`, coach notes box, Save button, field errors from `requirementUpdateSchema`), `components/scouts/AttentionBanner.vue` (lists items needing correction), and add both plus a `ProgressBar` to `ScoutDetailView.vue`. **Check:** a component test shows that choosing `needs_correction` with an empty message shows the error and does not emit `save`.
+- **S7. Verify by hand.** Run the T1.6 Verify checklist in the roadmap.
+
+### Card T1.7: stage transitions
+
+- **S1. Next stage.** In `shared/src/logic/nextStage.ts`, add `nextStage(stage)` returning the following stage or `null` for `done`. **Check:** tests for the first stage, a middle stage, and `done`.
+- **S2. Today’s date.** In `web/src/lib/dates.ts`, add `todayIsoLocal()` returning today’s date as `YYYY-MM-DD` using `new Date().toLocaleDateString('en-CA')`. **Check:** a test with fake timers set to a known date.
+- **S3. API.** In `web/src/lib/api/stages.ts`, add `advanceStage(coachUid, scoutId, toStage, date, requirements)` using `runTransaction`. Inside the transaction: read the scout, throw “This scout is not at the expected stage. Refresh the page.” unless `canTransition(currentStage, toStage)` is true, throw “Not all requirements are complete.” if `toStage` is `submitted_to_council` and `readyForCouncil(requirements)` is false, then update `stage`, `stageDates.<toStage>` (the date), and `updatedAt`. When `toStage` is `bor_passed`, also set `eagleEarnedDate` to the same date. Add an `activity` document `{ kind: 'stage_change', from, to }`. The transaction is what stops a double click from advancing twice.
+- **S4. Components.** `components/scouts/StagePanel.vue` shows the current stage and one button for the next stage. The button for `submitted_to_council` is disabled with the text “Complete all 8 requirements first” in its `title` when the scout is not ready. `components/scouts/StageDialog.vue` asks for the date (defaulting to today). For `bor_passed`, label the field “Board of Review date (this becomes the Eagle earned date)”. **Check:** component tests for the disabled button and for the dialog’s date default.
+- **S5. Verify by hand.** Run the T1.7 Verify checklist. Also double-click the confirm button quickly and confirm the stage advanced only once.
+
+**Note:** in the MVP the Firestore rules only check that the stage value is valid; the order of stages is enforced by the app and the transaction. A later hardening task can move the order check into a Cloud Function.
+
+### Card T1.8: coach dashboard
+
+- **S1. Row builder.** In `shared/src/logic/dashboard.ts`, add `buildDashboardRow(scout, unitName, today)` returning `{ scoutId, name, unitId, unitName, stage, percent, outstanding, daysLeft, urgency }`. Compute `percent` from `scout.progress`, `outstanding` as `total - completed`, `daysLeft` with `daysBetween(today, eagleDeadline)`, and `urgency` with the shared `urgency` function. **Check:** a test with a scout that has 3 of 8 complete and a deadline 30 days away returns percent 38, outstanding 5, daysLeft 30, urgency `red`.
+- **S2. Sorting.** Add `sortDashboardRows(rows)`: red first, then yellow, then green; within a color, fewer `daysLeft` first. **Check:** with `today` = `2026-12-22` and deadlines `2028-01-26` (green), `2027-01-21` (red), and `2027-05-21` (yellow), the order is red, yellow, green. Two red rows with 10 and 20 days left sort 10 first.
+- **S3. Filtering.** Add `filterDashboardRows(rows, { unitId, stage, hideDone })`, where an empty filter value means “all”. **Check:** tests for each filter alone and combined, including `hideDone` removing only scouts at stage `done`.
+- **S4. Composable.** `useDashboard.ts` loads scouts and units (no per-scout requirement reads, because `progress` is stored on the scout), builds the rows, and exposes sorted and filtered rows plus the filter state.
+- **S5. UI.** `components/scouts/DashboardTable.vue` shows the columns listed in the roadmap with `UrgencyBadge` and `ProgressBar`, rows link to `/app/scouts/:id`, and `DashboardFilters.vue` holds the unit dropdown, stage dropdown, and hide-done toggle. Replace the `AppHomeView` placeholder with the dashboard. **Check:** the T1.8 Verify checklist.
+
+### Card T1.9: link tokens on the server
+
+All of this is in `functions/`. Test the core logic against the Firestore emulator by calling the core functions directly, not the callable wrappers.
+
+- **S1. Admin setup.** `functions/src/admin.ts` initializes the Admin SDK once and exports `db`. In `index.ts`, call `setGlobalOptions({ region: 'us-central1', maxInstances: 10 })`. Use the same region on the web side if you pass one to `getFunctions`.
+- **S2. Token helpers.** `functions/src/tokens/tokenHelpers.ts`:
+
+```ts
+// Creating and hashing link tokens. Only the hash is ever stored.
+import { createHash, randomBytes } from 'node:crypto'
+
+/** Returns a new random token: 32 random bytes, URL-safe. */
+export function createToken(): string {
+  return randomBytes(32).toString('base64url')
+}
+
+/** Returns the SHA-256 hex digest used as the document id in accessTokens. */
+export function hashToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex')
+}
+```
+
+**Check:** tests that two tokens differ, a token is 43 characters, `hashToken` is deterministic, and the hash is 64 hex characters.
+
+- **S3. Input schema.** In `shared/src/schemas/link.ts`, add `linkRequestSchema = z.object({ type: z.enum(LINK_TOKEN_TYPES), targetId: z.string().min(1) })`.
+- **S4. Issue and revoke logic.** `functions/src/tokens/links.ts` exports `issueLinkCore(db, coachUid, request)` and `revokeLinkCore(db, coachUid, request)`:
+  1. Confirm `coaches/{coachUid}` exists, otherwise throw `permission-denied`.
+  2. Load the target: the `units` document for type `unit`, the `scouts` document for `scout` and `bor`. Throw `permission-denied` if it is missing or its `coachId` is not the caller (admins may pass).
+  3. Find active tokens with equality filters `type`, `targetId`, and `revokedAt == null`, and set their `revokedAt` to now.
+  4. For issue: create a token, write `accessTokens/{hash}` with `{ type, targetId, coachId, createdAt, revokedAt: null }`, store the hash on the target (`scoutTokenHash`, `borTokenHash`, or `leaderTokenHash`), add an `activity` entry (`link_issued`, with no token), and return `{ token }`. For revoke: set the stored hash field to `null` and add `link_revoked`.
+  5. Do all writes in one batch.
+- **S5. Callable wrappers.** In `index.ts`, export `issueLink` and `revokeLink` with `onCall`. Reject unauthenticated calls with `unauthenticated`, parse input with `linkRequestSchema` (bad input becomes `invalid-argument`), and call the core function. Never log the request data.
+- **S6. Tests** (Firestore emulator, `firebase emulators:exec --only firestore "npm test"` in `functions/`):
+  - Issuing twice leaves exactly one active token, and it is the second one.
+  - The raw token string appears in no Firestore document (search every document’s JSON).
+  - Coach A cannot issue a link for coach B’s scout.
+  - A caller with no `coaches` document is refused.
+  - Revoking sets the stored hash to `null` and marks the token revoked.
+
+### Card T1.10: link panel in the coach UI
+
+- **S1. Link path helper.** In `shared/src/linkPath.ts`, add `linkPath(type, token)` returning `/s/<token>`, `/u/<token>`, or `/b/<token>`. **Check:** a test for each type.
+- **S2. API.** `web/src/lib/api/links.ts` exports `issueLink(type, targetId)` returning the token string and `revokeLink(type, targetId)`, both through `httpsCallable`.
+- **S3. Component.** `components/links/LinkPanel.vue` takes props `type`, `targetId`, and `hasActiveLink`. It has a Generate button, a Revoke button with a confirmation step, and, after generating, the full URL (`window.location.origin` plus `linkPath(...)`) with a Copy button and the warning text from the roadmap. Keep the token only in the component’s local state. Do not put it in Pinia, `localStorage`, or the URL, and clear it when the panel unmounts. **Check:** a component test that mocks `issueLink`, clicks Generate, and sees the URL and the warning.
+- **S4. Use it.** Add the panel to `ScoutDetailView.vue` (type `scout`, active when `scoutTokenHash` is set). **Check:** the T1.10 Verify checklist.
+
+### Card T1.11: scout status function and page
+
+- **S1. The allow-list shape.** In `shared/src/schemas/scoutStatus.ts`, define `scoutStatusSchema` as a strict Zod object: `displayName` (string), `stage`, `stageDates` (record of stage to date string), `requirements` (array of `{ key, label, status, message }`), and `progress` (`{ completed, total, percent }`). Nothing else. **Check:** a test that parsing an object with an extra `email` field fails.
+- **S2. Builder.** `functions/src/status/buildScoutStatus.ts` exports `buildScoutStatus(scout, requirements)` that creates the object **field by field**, never by spreading a document. `displayName` is the first name plus the last initial and a period (for example “Alex R.”). Each requirement’s `message` is the stored message only when its status is `needs_correction`, otherwise an empty string. `coachNotes` is never read. The result goes through `scoutStatusSchema.parse`. **Check:** a test that builds a status from a scout carrying email, phone, birthdate, parent fields, project fields, and coach notes, then asserts that the JSON string of the result contains none of those values.
+- **S3. Throttle.** `functions/src/status/failureThrottle.ts` exports a class with `recordFailure(key)` and `isBlocked(key)`, taking an injectable clock. It blocks a key after 20 failures inside 10 minutes and unblocks it when the window ends. **Check:** tests for 19 failures (not blocked), 20 (blocked), and blocked then unblocked after 10 minutes of fake time.
+- **S4. Lookup and callable.** `getScoutStatus` hashes the token, loads `accessTokens/{hash}`, and requires that it exists, has type `scout`, and has `revokedAt` equal to `null`. It then loads the scout and its requirements and returns `buildScoutStatus(...)`. Every failure (missing, revoked, wrong type, throttled, bad input) throws the same `HttpsError('not-found', 'Link not valid')`. The throttle key is the caller’s IP address from `request.rawRequest.ip`. **Check:** emulator tests for a valid token, a changed character, a revoked token, a `bor` token used here, and identical error messages in all four failure cases.
+- **S5. Web API and composable.** `web/src/lib/api/status.ts` exports `fetchScoutStatus(token)`. `composables/useScoutStatus.ts` exposes `status`, `isLoading`, and `isInvalid`.
+- **S6. Components.** `components/status/StageTimeline.vue` (completed, current, upcoming, with dates), `RequirementChecklist.vue` (label plus `StatusChip`), and `NeedsAttentionBox.vue` (the correction messages, hidden when there are none). Build `ScoutStatusView.vue` from them, with the header, the note “To submit documents, send them to your Eagle coach.”, and a “Link not valid” screen. Design it mobile-first.
+- **S7. Headers.** In `firebase.json`, under `hosting`, add a `headers` entry for each of `/s/**`, `/u/**`, and `/b/**` with `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer`, and `Cache-Control: no-store`. Add `<meta name="robots" content="noindex,nofollow">` to `web/index.html`.
+- **S8. Verify by hand.** Run the T1.11 Verify checklist, and check the network response in your browser’s developer tools for forbidden fields.
+
+Cards for Phase 2 through Phase 5 follow this format and are best written after Phase 1B is verified, so they match what was actually built.
