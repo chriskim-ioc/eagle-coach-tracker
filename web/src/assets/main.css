@@ -1,0 +1,16 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-brand-50: #f1f7f2;
+  --color-brand-600: #2f6b3a;
+  --color-brand-700: #25552e;
+  --color-status-not-submitted: #6b7280;
+  --color-status-submitted: #2563eb;
+  --color-status-under-review: #d97706;
+  --color-status-needs-correction: #dc2626;
+  --color-status-complete: #16a34a;
+  --color-urgency-green: #16a34a;
+  --color-urgency-yellow: #ca8a04;
+  --color-urgency-red: #dc2626;
+  --radius-card: 0.75rem;
+}

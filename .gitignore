@@ -8,3 +8,4 @@ lib/
 *.log
 service-account*.json
 functions/src/shared/
+.eslintcache
