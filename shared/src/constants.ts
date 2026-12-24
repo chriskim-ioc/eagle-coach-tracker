@@ -1,0 +1,63 @@
+// Constants for shared vocabulary. Ensures consistent naming across the codebase.
+
+/** All requirement keys in display order. */
+export const REQUIREMENT_KEYS = [
+  'project_plan',
+  'project_report',
+  'letter_1',
+  'letter_2',
+  'letter_3',
+  'letter_4',
+  'statement_of_ambition',
+  'rank_application',
+] as const
+
+/** Human-readable labels for requirement keys. */
+export const REQUIREMENT_LABELS: Record<(typeof REQUIREMENT_KEYS)[number], string> = {
+  project_plan: 'Project Plan (Workbook)',
+  project_report: 'Project Report',
+  letter_1: 'Letter of Recommendation 1',
+  letter_2: 'Letter of Recommendation 2',
+  letter_3: 'Letter of Recommendation 3',
+  letter_4: 'Letter of Recommendation 4',
+  statement_of_ambition: 'Statement of Ambition',
+  rank_application: 'Eagle Rank Application',
+}
+
+/** All stage values in progression order. */
+export const STAGES = [
+  'collecting_documents',
+  'submitted_to_council',
+  'council_approved',
+  'bor_scheduled',
+  'bor_passed',
+  'final_sent_to_council',
+  'done',
+] as const
+
+/** Human-readable labels for stages. */
+export const STAGE_LABELS: Record<(typeof STAGES)[number], string> = {
+  collecting_documents: 'Collecting Documents',
+  submitted_to_council: 'Submitted to Council',
+  council_approved: 'Council Approved',
+  bor_scheduled: 'BOR Scheduled',
+  bor_passed: 'BOR Passed',
+  final_sent_to_council: 'Final Application Sent to Council',
+  done: 'Done',
+}
+
+/** Requirement statuses in review order. */
+export const REQUIREMENT_STATUSES = [
+  'not_submitted',
+  'submitted',
+  'under_review',
+  'needs_correction',
+  'complete',
+] as const
+
+/** Colors for urgency indicators. */
+export const URGENCY_COLORS = {
+  green: '#16a34a',
+  yellow: '#ca8a04',
+  red: '#dc2626',
+} as const
