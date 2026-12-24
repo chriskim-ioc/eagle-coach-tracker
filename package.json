@@ -8,5 +8,8 @@
     "test": "npm --prefix shared run test && npm --prefix web run test && npm --prefix functions run test",
     "emulators": "node scripts/syncShared.mjs && firebase emulators:start",
     "sync-shared": "node scripts/syncShared.mjs"
+  },
+  "devDependencies": {
+    "firebase-admin": "^14.7.0"
   }
 }

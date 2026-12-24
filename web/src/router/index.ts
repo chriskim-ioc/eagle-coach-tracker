@@ -1,5 +1,6 @@
 // Router configuration. Defines routes for the public status pages and the coach app area.
 import { createRouter, createWebHistory } from 'vue-router'
+import { requireCoachGuard } from './guards'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -25,22 +26,37 @@ const router = createRouter({
       component: () => import('../views/BorView.vue'),
     },
     {
+      path: '/app',
+      name: 'app-home',
+      component: () => import('../views/AppHomeView.vue'),
+      meta: { requiresCoach: true },
+      beforeEnter: requireCoachGuard,
+    },
+    {
       path: '/app/units',
       name: 'units',
       component: () => import('../views/UnitsView.vue'),
       meta: { requiresCoach: true },
+      beforeEnter: requireCoachGuard,
     },
     {
       path: '/app/scouts',
       name: 'scouts',
       component: () => import('../views/ScoutsView.vue'),
       meta: { requiresCoach: true },
+      beforeEnter: requireCoachGuard,
     },
     {
       path: '/app/scouts/:id',
       name: 'scout-detail',
       component: () => import('../views/ScoutDetailView.vue'),
       meta: { requiresCoach: true },
+      beforeEnter: requireCoachGuard,
+    },
+    {
+      path: '/not-authorized',
+      name: 'not-authorized',
+      component: () => import('../views/NotAuthorizedView.vue'),
     },
     {
       path: '/:pathMatch(.*)*',
