@@ -10,9 +10,11 @@ service cloud.firestore {
     // Units: coach can read/write units they own
     match /units/{unitId} {
       allow read: if request.auth != null && resource.data.coachId == request.auth.uid;
-      allow create: if request.auth != null && request.resource.data.coachId == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.coachId == request.auth.uid
+        && exists(/databases/$(database)/documents/coaches/$(request.auth.uid));
       allow update: if request.auth != null && resource.data.coachId == request.auth.uid
-        && request.resource.data.coachId == request.auth.uid;
+        && request.resource.data.coachId == request.auth.uid
+        && exists(/databases/$(database)/documents/coaches/$(request.auth.uid));
       allow delete: if false;
     }
     
@@ -20,15 +22,24 @@ service cloud.firestore {
     match /scouts/{scoutId} {
       allow read: if request.auth != null && resource.data.coachId == request.auth.uid;
       allow create: if request.auth != null && request.resource.data.coachId == request.auth.uid
-        && request.resource.data.stage == 'collecting_documents';
+        && request.resource.data.stage == 'collecting_documents'
+        && exists(/databases/$(database)/documents/coaches/$(request.auth.uid));
       allow update: if request.auth != null && resource.data.coachId == request.auth.uid
-        && request.resource.data.coachId == request.auth.uid;
+        && request.resource.data.coachId == request.auth.uid
+        && exists(/databases/$(database)/documents/coaches/$(request.auth.uid));
       allow delete: if false;
       
       // Requirements subcollection
       match /requirements/{reqId} {
-        allow read, write: if request.auth != null && 
+        allow read: if request.auth != null && 
           get(/databases/$(database)/documents/scouts/$(scoutId)).data.coachId == request.auth.uid;
+        allow create: if request.auth != null && 
+          get(/databases/$(database)/documents/scouts/$(scoutId)).data.coachId == request.auth.uid
+          && exists(/databases/$(database)/documents/coaches/$(request.auth.uid));
+        allow update: if request.auth != null && 
+          get(/databases/$(database)/documents/scouts/$(scoutId)).data.coachId == request.auth.uid
+          && exists(/databases/$(database)/documents/coaches/$(request.auth.uid));
+        allow delete: if false;
       }
     }
     
