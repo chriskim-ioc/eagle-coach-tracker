@@ -1,4 +1,4 @@
-// Scout detail view: shows scout profile, requirement checklist with review controls, and progress tracking.
+// Scout detail view: shows scout profile, requirement checklist with review controls, progress tracking, and stage transitions.
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
@@ -7,14 +7,17 @@ import { useAuthStore } from '@/stores/auth'
 import { getScout } from '@/lib/api/scouts'
 import type { Scout } from '@shared/types'
 import { REQUIREMENT_LABELS, REQUIREMENT_STATUSES } from '@shared/constants'
-import { calculateProgress, needsAttention } from '@shared/logic'
+import { calculateProgress, needsAttention, getNextStage } from '@shared/logic'
 
 const route = useRoute()
-const { requirements, isLoading, errorMessage, loadRequirements, saveRequirement } = useScouts()
+const { requirements, isLoading, errorMessage, loadRequirements, saveRequirement, changeStage } = useScouts()
 const authStore = useAuthStore()
 
 const scout = ref<Scout | null>(null)
 const editedRequirements = ref<Record<string, { status: string; message: string; notes: string }>>({})
+const showDateDialog = ref(false)
+const selectedStageDate = ref('')
+const pendingStage = ref('')
 
 const progress = computed(() => {
   if (requirements.value.length === 0) return { completed: 0, total: 8, percent: 0 }
@@ -23,6 +26,16 @@ const progress = computed(() => {
 
 const attentionItems = computed(() => {
   return needsAttention(requirements.value)
+})
+
+const nextStage = computed(() => {
+  if (!scout.value) return null
+  return getNextStage(scout.value.stage)
+})
+
+const canSubmitToCouncil = computed(() => {
+  // Check if all requirements are complete
+  return requirements.value.every(r => r.status === 'complete')
 })
 
 onMounted(async () => {
@@ -88,6 +101,37 @@ async function saveRequirementStatus(requirementId: string) {
     alert('Failed to save requirement: ' + (error instanceof Error ? error.message : 'Unknown error'))
   }
 }
+
+function startStageTransition() {
+  if (!nextStage.value) return
+  
+  pendingStage.value = nextStage.value
+  selectedStageDate.value = new Date().toISOString().split('T')[0] // Today's date
+  showDateDialog.value = true
+}
+
+async function confirmStageTransition() {
+  if (!scout.value || !pendingStage.value) return
+  
+  try {
+    await changeStage(scout.value.id, pendingStage.value, selectedStageDate.value)
+    
+    // Update local state
+    scout.value.stage = pendingStage.value as typeof scout.value.stage
+    
+    showDateDialog.value = false
+    pendingStage.value = ''
+    selectedStageDate.value = ''
+  } catch (error) {
+    alert('Failed to change stage: ' + (error instanceof Error ? error.message : 'Unknown error'))
+  }
+}
+
+function cancelStageTransition() {
+  showDateDialog.value = false
+  pendingStage.value = ''
+  selectedStageDate.value = ''
+}
 </script>
 
 <template>
@@ -103,11 +147,32 @@ async function saveRequirementStatus(requirementId: string) {
         
         <div class="space-y-2">
           <p><strong>Unit:</strong> {{ scout.unitId }}</p>
-          <p><strong>Stage:</strong> {{ scout.stage }}</p>
+          <p><strong>Stage:</strong> {{ scout.stage.replace('_', ' ') }}</p>
           <p><strong>Eagle Deadline:</strong> {{ scout.eagleDeadline }}</p>
           <p v-if="scout.email"><strong>Email:</strong> {{ scout.email }}</p>
           <p v-if="scout.parentName"><strong>Parent:</strong> {{ scout.parentName }}</p>
           <p v-if="scout.parentEmail"><strong>Parent Email:</strong> {{ scout.parentEmail }}</p>
+        </div>
+      </div>
+      
+      <!-- Stage Transition Panel -->
+      <div v-if="nextStage" class="bg-white rounded-card shadow p-6 mb-6">
+        <h3 class="text-xl font-semibold mb-4">Stage Progress</h3>
+        <div class="space-y-3">
+          <p class="text-gray-700">
+            Current stage: <strong>{{ scout.stage.replace('_', ' ') }}</strong>
+          </p>
+          <button
+            @click="startStageTransition"
+            :disabled="nextStage === 'submitted_to_council' && !canSubmitToCouncil"
+            :title="nextStage === 'submitted_to_council' && !canSubmitToCouncil ? 'All requirements must be complete before submitting to council' : ''"
+            class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+          >
+            Move to {{ nextStage.replace('_', ' ') }}
+          </button>
+          <p v-if="nextStage === 'submitted_to_council' && !canSubmitToCouncil" class="text-sm text-yellow-700">
+            ⚠️ All requirements must be complete before submitting to council
+          </p>
         </div>
       </div>
       
@@ -198,6 +263,40 @@ async function saveRequirementStatus(requirementId: string) {
       <RouterLink to="/app/scouts" class="inline-block mt-6 text-brand-600 hover:underline">
         ← Back to scouts
       </RouterLink>
+    </div>
+    
+    <!-- Date Dialog -->
+    <div v-if="showDateDialog" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div class="bg-white rounded-card shadow-lg p-6 max-w-md w-full mx-4">
+        <h3 class="text-xl font-semibold mb-4">Confirm Stage Transition</h3>
+        <p class="text-gray-700 mb-4">
+          Moving to stage: <strong>{{ pendingStage.replace('_', ' ') }}</strong>
+        </p>
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-gray-700 mb-1">
+            Stage Date
+          </label>
+          <input
+            v-model="selectedStageDate"
+            type="date"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+          />
+        </div>
+        <div class="flex gap-3">
+          <button
+            @click="confirmStageTransition"
+            class="flex-1 px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors"
+          >
+            Confirm
+          </button>
+          <button
+            @click="cancelStageTransition"
+            class="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </template>

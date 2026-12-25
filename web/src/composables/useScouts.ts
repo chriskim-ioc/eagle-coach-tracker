@@ -1,7 +1,7 @@
 // Scouts composable: loads scouts and exposes reactive state.
 import { ref } from 'vue'
 import type { Scout, Requirement } from '@shared/types'
-import { listScouts, getRequirements, updateRequirement, addActivity } from '../lib/api/scouts'
+import { listScouts, getRequirements, updateRequirement, addActivity, advanceStage } from '../lib/api/scouts'
 import { useAuthStore } from '../stores/auth'
 
 export function useScouts() {
@@ -59,6 +59,23 @@ export function useScouts() {
     }
   }
 
+  async function changeStage(scoutId: string, newStage: string, stageDate: string) {
+    if (!authStore.user) return
+    
+    isLoading.value = true
+    errorMessage.value = null
+    
+    try {
+      await advanceStage(scoutId, newStage, stageDate, authStore.user.uid)
+      await loadScouts()
+    } catch (error) {
+      errorMessage.value = error instanceof Error ? error.message : 'Failed to change stage'
+      throw error
+    } finally {
+      isLoading.value = false
+    }
+  }
+
   return {
     scouts,
     requirements,
@@ -67,5 +84,6 @@ export function useScouts() {
     loadScouts,
     loadRequirements,
     saveRequirement,
+    changeStage,
   }
 }
