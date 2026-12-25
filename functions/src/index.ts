@@ -3,8 +3,14 @@ import { onCall } from 'firebase-functions/v2/https'
 import { setGlobalOptions } from 'firebase-functions/v2'
 import { getFirestore, FieldValue } from 'firebase-admin/firestore'
 import { createToken, hashToken } from './tokens'
+import { REQUIREMENT_LABELS } from './shared/constants'
 
 setGlobalOptions({ region: 'us-central1', maxInstances: 10 })
+
+// Simple in-memory throttling: track failed lookups by IP
+const failedLookupCache = new Map<string, { count: number; firstAttempt: number }>()
+const THROTTLE_WINDOW_MS = 10 * 60 * 1000 // 10 minutes
+const THROTTLE_MAX_FAILURES = 20
 
 /** Returns a hello-world payload used to confirm the emulator and function wiring work. */
 export const ping = onCall(() => ({ ok: true, time: new Date().toISOString() }))
@@ -135,4 +141,137 @@ export const revokeLink = onCall(async (request) => {
   await batch.commit()
 
   return { success: true }
+})
+
+/**
+ * Get scout status using a public token (no authentication required).
+ * Returns only safe, allow-listed fields. Never returns PII.
+ */
+export const getScoutStatus = onCall(async (request) => {
+  const { token } = request.data
+  
+  if (!token) {
+    return { error: 'Link not valid' }
+  }
+
+  // Check throttling
+  const clientIp = request.rawRequest?.ip || 'unknown'
+  const cacheKey = `${clientIp}:scout`
+  const cacheEntry = failedLookupCache.get(cacheKey)
+  
+  if (cacheEntry) {
+    const now = Date.now()
+    if (now - cacheEntry.firstAttempt < THROTTLE_WINDOW_MS && cacheEntry.count >= THROTTLE_MAX_FAILURES) {
+      return { error: 'Link not valid' }
+    }
+  }
+
+  try {
+    const db = getFirestore()
+    
+    // Hash the token and look it up
+    const tokenHash = hashToken(token)
+    const tokenDoc = await db.collection('accessTokens').doc(tokenHash).get()
+    
+    if (!tokenDoc.exists) {
+      // Increment failure counter
+      if (cacheEntry) {
+        cacheEntry.count++
+      } else {
+        failedLookupCache.set(cacheKey, { count: 1, firstAttempt: Date.now() })
+      }
+      return { error: 'Link not valid' }
+    }
+    
+    const tokenData = tokenDoc.data()
+    
+    // Validate token type and revoked status
+    if (!tokenData || tokenData.type !== 'scout' || tokenData.revokedAt) {
+      if (cacheEntry) {
+        cacheEntry.count++
+      } else {
+        failedLookupCache.set(cacheKey, { count: 1, firstAttempt: Date.now() })
+      }
+      return { error: 'Link not valid' }
+    }
+    
+    // Clear failure counter on success
+    failedLookupCache.delete(cacheKey)
+    
+    // Get the scout
+    const scoutDoc = await db.collection('scouts').doc(tokenData.targetId).get()
+    
+    if (!scoutDoc.exists) {
+      if (cacheEntry) {
+        cacheEntry.count++
+      } else {
+        failedLookupCache.set(cacheKey, { count: 1, firstAttempt: Date.now() })
+      }
+      return { error: 'Link not valid' }
+    }
+    
+    const scoutData = scoutDoc.data()
+    
+    if (!scoutData) {
+      if (cacheEntry) {
+        cacheEntry.count++
+      } else {
+        failedLookupCache.set(cacheKey, { count: 1, firstAttempt: Date.now() })
+      }
+      return { error: 'Link not valid' }
+    }
+    
+    // Build safe response with only allow-listed fields
+    const requirementsSnapshot = await db
+      .collection('scouts')
+      .doc(tokenData.targetId)
+      .collection('requirements')
+      .get()
+    
+    const requirements = requirementsSnapshot.docs.map(doc => {
+      const data = doc.data()
+      return {
+        key: doc.id,
+        label: REQUIREMENT_LABELS[doc.id as keyof typeof REQUIREMENT_LABELS],
+        status: data.status,
+        message: data.message || null,
+      }
+    })
+    
+    // Calculate progress
+    const completed = requirements.filter(r => r.status === 'complete').length
+    const total = requirements.length
+    const percent = total > 0 ? Math.round((completed / total) * 100) : 0
+    
+    // Extract name safely (first name and last initial only)
+    const fullName = scoutData.name || ''
+    const nameParts = fullName.split(' ')
+    const firstName = nameParts[0] || ''
+    const lastInitial = nameParts.length > 1 ? nameParts[nameParts.length - 1][0] : ''
+    
+    return {
+      scout: {
+        firstName,
+        lastInitial,
+        stage: scoutData.stage,
+        stageDates: scoutData.stageDates || {},
+        requirements,
+        progress: {
+          completed,
+          total,
+          percent,
+        },
+      },
+    }
+  } catch (error) {
+    // Increment failure counter on any error
+    if (cacheEntry) {
+      cacheEntry.count++
+    } else {
+      failedLookupCache.set(cacheKey, { count: 1, firstAttempt: Date.now() })
+    }
+    
+    // Return generic error to avoid leaking information
+    return { error: 'Link not valid' }
+  }
 })

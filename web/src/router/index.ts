@@ -14,16 +14,19 @@ const router = createRouter({
       path: '/s/:token',
       name: 'scout-status',
       component: () => import('../views/ScoutStatusView.vue'),
+      meta: { noindex: true },
     },
     {
       path: '/u/:token',
       name: 'unit-status',
       component: () => import('../views/UnitStatusView.vue'),
+      meta: { noindex: true },
     },
     {
       path: '/b/:token',
       name: 'bor',
       component: () => import('../views/BorView.vue'),
+      meta: { noindex: true },
     },
     {
       path: '/app',
