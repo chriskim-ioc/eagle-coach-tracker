@@ -1,11 +1,12 @@
 // Scouts composable: loads scouts and exposes reactive state.
 import { ref } from 'vue'
-import type { Scout } from '@shared/types'
-import { listScouts } from '../lib/api/scouts'
+import type { Scout, Requirement } from '@shared/types'
+import { listScouts, getRequirements, updateRequirement, addActivity } from '../lib/api/scouts'
 import { useAuthStore } from '../stores/auth'
 
 export function useScouts() {
   const scouts = ref<Scout[]>([])
+  const requirements = ref<Requirement[]>([])
   const isLoading = ref(false)
   const errorMessage = ref<string | null>(null)
   const authStore = useAuthStore()
@@ -25,10 +26,46 @@ export function useScouts() {
     }
   }
 
+  async function loadRequirements(scoutId: string) {
+    if (!authStore.user) return
+    
+    isLoading.value = true
+    errorMessage.value = null
+    
+    try {
+      requirements.value = await getRequirements(scoutId)
+    } catch (error) {
+      errorMessage.value = error instanceof Error ? error.message : 'Failed to load requirements'
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  async function saveRequirement(scoutId: string, requirementId: string, updates: Partial<Requirement>, coachId: string) {
+    if (!authStore.user) return
+    
+    isLoading.value = true
+    errorMessage.value = null
+    
+    try {
+      await updateRequirement(scoutId, requirementId, updates)
+      await addActivity(scoutId, requirementId, updates.status as string, coachId)
+      await loadRequirements(scoutId)
+    } catch (error) {
+      errorMessage.value = error instanceof Error ? error.message : 'Failed to save requirement'
+      throw error
+    } finally {
+      isLoading.value = false
+    }
+  }
+
   return {
     scouts,
+    requirements,
     isLoading,
     errorMessage,
     loadScouts,
+    loadRequirements,
+    saveRequirement,
   }
 }

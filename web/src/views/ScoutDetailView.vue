@@ -1,53 +1,198 @@
-// Scout detail view: shows scout profile and project info (read-only for now).
+// Scout detail view: shows scout profile, requirement checklist with review controls, and progress tracking.
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { doc, getDoc } from 'firebase/firestore'
-import { initializeFirebase } from '@/lib/firebase'
+import { useScouts } from '@/composables/useScouts'
+import { useAuthStore } from '@/stores/auth'
+import { getScout } from '@/lib/api/scouts'
 import type { Scout } from '@shared/types'
+import { REQUIREMENT_LABELS, REQUIREMENT_STATUSES } from '@shared/constants'
+import { calculateProgress, needsAttention } from '@shared/logic'
 
 const route = useRoute()
+const { requirements, isLoading, errorMessage, loadRequirements, saveRequirement } = useScouts()
+const authStore = useAuthStore()
+
 const scout = ref<Scout | null>(null)
-const isLoading = ref(true)
-const errorMessage = ref<string | null>(null)
+const editedRequirements = ref<Record<string, { status: string; message: string; notes: string }>>({})
+
+const progress = computed(() => {
+  if (requirements.value.length === 0) return { completed: 0, total: 8, percent: 0 }
+  return calculateProgress(requirements.value)
+})
+
+const attentionItems = computed(() => {
+  return needsAttention(requirements.value)
+})
 
 onMounted(async () => {
   const scoutId = route.params.id as string
   
   try {
-    const { firestore } = initializeFirebase()
-    const scoutRef = doc(firestore, 'scouts', scoutId)
-    const snapshot = await getDoc(scoutRef)
-    
-    if (snapshot.exists()) {
-      scout.value = snapshot.data() as Scout
-    } else {
+    // Load scout data
+    const scoutData = await getScout(scoutId)
+    if (!scoutData) {
       errorMessage.value = 'Scout not found'
+      return
     }
+    scout.value = scoutData
+    
+    // Load requirements
+    await loadRequirements(scoutId)
+    
+    // Initialize edited requirements
+    requirements.value.forEach(req => {
+      editedRequirements.value[req.id] = {
+        status: req.status,
+        message: req.message || '',
+        notes: req.notes || ''
+      }
+    })
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'Failed to load scout'
-  } finally {
-    isLoading.value = false
   }
 })
+
+async function saveRequirementStatus(requirementId: string) {
+  if (!scout.value || !authStore.user) return
+  
+  const edited = editedRequirements.value[requirementId]
+  if (!edited) return
+  
+  // Validate: needs_correction requires a message
+  if (edited.status === 'needs_correction' && !edited.message.trim()) {
+    alert('A message to the scout is required when status is "needs correction"')
+    return
+  }
+  
+  try {
+    await saveRequirement(
+      scout.value.id,
+      requirementId,
+      {
+        status: edited.status as 'not_submitted' | 'submitted' | 'under_review' | 'needs_correction' | 'complete',
+        message: edited.message || undefined,
+        notes: edited.notes || undefined,
+      },
+      authStore.user.uid
+    )
+    
+    // Update local state
+    const req = requirements.value.find(r => r.id === requirementId)
+    if (req) {
+      req.status = edited.status as typeof req.status
+      req.message = edited.message || undefined
+      req.notes = edited.notes || undefined
+    }
+  } catch (error) {
+    alert('Failed to save requirement: ' + (error instanceof Error ? error.message : 'Unknown error'))
+  }
+}
 </script>
 
 <template>
-  <div class="max-w-4xl mx-auto p-6">
+  <div class="max-w-6xl mx-auto p-6">
     <h1 class="text-3xl font-bold mb-6 text-brand-600">Scout Detail</h1>
     
     <div v-if="isLoading" class="text-gray-600">Loading...</div>
     <div v-else-if="errorMessage" class="text-red-600">{{ errorMessage }}</div>
-    <div v-else-if="scout" class="bg-white rounded-card shadow p-6">
-      <h2 class="text-2xl font-semibold mb-4">{{ scout.name }}</h2>
+    <div v-else-if="scout">
+      <!-- Scout Profile -->
+      <div class="bg-white rounded-card shadow p-6 mb-6">
+        <h2 class="text-2xl font-semibold mb-4">{{ scout.name }}</h2>
+        
+        <div class="space-y-2">
+          <p><strong>Unit:</strong> {{ scout.unitId }}</p>
+          <p><strong>Stage:</strong> {{ scout.stage }}</p>
+          <p><strong>Eagle Deadline:</strong> {{ scout.eagleDeadline }}</p>
+          <p v-if="scout.email"><strong>Email:</strong> {{ scout.email }}</p>
+          <p v-if="scout.parentName"><strong>Parent:</strong> {{ scout.parentName }}</p>
+          <p v-if="scout.parentEmail"><strong>Parent Email:</strong> {{ scout.parentEmail }}</p>
+        </div>
+      </div>
       
-      <div class="space-y-2">
-        <p><strong>Unit:</strong> {{ scout.unitId }}</p>
-        <p><strong>Stage:</strong> {{ scout.stage }}</p>
-        <p><strong>Eagle Deadline:</strong> {{ scout.eagleDeadline }}</p>
-        <p v-if="scout.email"><strong>Email:</strong> {{ scout.email }}</p>
-        <p v-if="scout.parentName"><strong>Parent:</strong> {{ scout.parentName }}</p>
-        <p v-if="scout.parentEmail"><strong>Parent Email:</strong> {{ scout.parentEmail }}</p>
+      <!-- Progress Bar -->
+      <div class="bg-white rounded-card shadow p-6 mb-6">
+        <h3 class="text-xl font-semibold mb-4">Progress</h3>
+        <div class="mb-2">
+          <div class="flex justify-between text-sm text-gray-600 mb-1">
+            <span>{{ progress.completed }} of {{ progress.total }} requirements complete</span>
+            <span>{{ progress.percent }}%</span>
+          </div>
+          <div class="w-full bg-gray-200 rounded-full h-4">
+            <div 
+              class="bg-brand-600 h-4 rounded-full transition-all"
+              :style="{ width: progress.percent + '%' }"
+            ></div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Attention Banner -->
+      <div v-if="attentionItems.length > 0" class="bg-yellow-50 border border-yellow-200 rounded-card p-4 mb-6">
+        <h3 class="text-lg font-semibold text-yellow-800 mb-2">Needs Attention</h3>
+        <ul class="list-disc list-inside text-yellow-700">
+          <li v-for="item in attentionItems" :key="item">{{ item }}</li>
+        </ul>
+      </div>
+      
+      <!-- Requirements Checklist -->
+      <div class="bg-white rounded-card shadow p-6">
+        <h3 class="text-xl font-semibold mb-4">Requirements</h3>
+        
+        <div class="space-y-6">
+          <div v-for="req in requirements" :key="req.id" class="border-b border-gray-200 pb-6 last:border-b-0 last:pb-0">
+            <h4 class="text-lg font-medium mb-3">{{ REQUIREMENT_LABELS[req.key] }}</h4>
+            
+            <div class="space-y-3">
+              <!-- Status Dropdown -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                <select 
+                  v-model="editedRequirements[req.id].status"
+                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                >
+                  <option v-for="status in REQUIREMENT_STATUSES" :key="status" :value="status">
+                    {{ status.replace('_', ' ') }}
+                  </option>
+                </select>
+              </div>
+              
+              <!-- Message to Scout (shown only when status is needs_correction) -->
+              <div v-if="editedRequirements[req.id].status === 'needs_correction'">
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                  Message to Scout <span class="text-red-600">*</span>
+                </label>
+                <textarea 
+                  v-model="editedRequirements[req.id].message"
+                  rows="3"
+                  placeholder="Explain what needs to be corrected..."
+                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                  required
+                ></textarea>
+              </div>
+              
+              <!-- Coach Notes (private) -->
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Coach Notes (private)</label>
+                <textarea 
+                  v-model="editedRequirements[req.id].notes"
+                  rows="2"
+                  placeholder="Private notes for this requirement..."
+                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                ></textarea>
+              </div>
+              
+              <!-- Save Button -->
+              <button 
+                @click="saveRequirementStatus(req.id)"
+                class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors"
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
       
       <RouterLink to="/app/scouts" class="inline-block mt-6 text-brand-600 hover:underline">

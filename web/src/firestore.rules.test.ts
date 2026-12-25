@@ -10,8 +10,7 @@ import {
   getDoc, 
   setDoc, 
   collection, 
-  getDocs, 
-  writeBatch 
+  getDocs 
 } from 'firebase/firestore'
 
 describe('Firestore Security Rules', () => {
