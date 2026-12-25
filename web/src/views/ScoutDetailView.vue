@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router'
 import { useScouts } from '@/composables/useScouts'
 import { useAuthStore } from '@/stores/auth'
 import { getScout } from '@/lib/api/scouts'
+import { getFunctions, httpsCallable } from 'firebase/functions'
 import type { Scout } from '@shared/types'
 import { REQUIREMENT_LABELS, REQUIREMENT_STATUSES } from '@shared/constants'
 import { calculateProgress, needsAttention, getNextStage } from '@shared/logic'
@@ -18,6 +19,12 @@ const editedRequirements = ref<Record<string, { status: string; message: string;
 const showDateDialog = ref(false)
 const selectedStageDate = ref('')
 const pendingStage = ref('')
+
+// Link management state
+const generatedUrl = ref('')
+const showGeneratedUrl = ref(false)
+const isGeneratingLink = ref(false)
+const isRevokingLink = ref(false)
 
 const progress = computed(() => {
   if (requirements.value.length === 0) return { completed: 0, total: 8, percent: 0 }
@@ -132,6 +139,76 @@ function cancelStageTransition() {
   pendingStage.value = ''
   selectedStageDate.value = ''
 }
+
+async function generateLink() {
+  if (!scout.value || !authStore.user) return
+  
+  isGeneratingLink.value = true
+  
+  try {
+    const functions = getFunctions()
+    const issueLink = httpsCallable(functions, 'issueLink')
+    
+    const result = await issueLink({
+      type: 'scout',
+      targetId: scout.value.id,
+    })
+    
+    const token = (result.data as { token: string }).token
+    const host = window.location.origin
+    generatedUrl.value = `${host}/s/${token}`
+    showGeneratedUrl.value = true
+    
+    // Reload scout to get updated scoutTokenHash
+    const updatedScout = await getScout(scout.value.id)
+    scout.value = updatedScout
+  } catch (error) {
+    alert('Failed to generate link: ' + (error instanceof Error ? error.message : 'Unknown error'))
+  } finally {
+    isGeneratingLink.value = false
+  }
+}
+
+async function revokeLink() {
+  if (!scout.value || !authStore.user) return
+  
+  if (!confirm('Are you sure you want to revoke this link? The scout will no longer be able to access their status page.')) {
+    return
+  }
+  
+  isRevokingLink.value = true
+  
+  try {
+    const functions = getFunctions()
+    const revokeLinkFn = httpsCallable(functions, 'revokeLink')
+    
+    await revokeLinkFn({
+      type: 'scout',
+      targetId: scout.value.id,
+    })
+    
+    // Reload scout to get updated scoutTokenHash
+    const updatedScout = await getScout(scout.value.id)
+    scout.value = updatedScout
+    
+    // Clear generated URL
+    generatedUrl.value = ''
+    showGeneratedUrl.value = false
+  } catch (error) {
+    alert('Failed to revoke link: ' + (error instanceof Error ? error.message : 'Unknown error'))
+  } finally {
+    isRevokingLink.value = false
+  }
+}
+
+async function copyToClipboard() {
+  try {
+    await navigator.clipboard.writeText(generatedUrl.value)
+    alert('Link copied to clipboard!')
+  } catch {
+    alert('Failed to copy link')
+  }
+}
 </script>
 
 <template>
@@ -172,6 +249,56 @@ function cancelStageTransition() {
           </button>
           <p v-if="nextStage === 'submitted_to_council' && !canSubmitToCouncil" class="text-sm text-yellow-700">
             ⚠️ All requirements must be complete before submitting to council
+          </p>
+        </div>
+      </div>
+      
+      <!-- Status Link Panel -->
+      <div class="bg-white rounded-card shadow p-6 mb-6">
+        <h3 class="text-xl font-semibold mb-4">Status Link</h3>
+        <div class="space-y-4">
+          <p class="text-gray-700">
+            Status: <strong>{{ scout.scoutTokenHash ? 'Link active' : 'No active link' }}</strong>
+          </p>
+          
+          <div v-if="showGeneratedUrl" class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+            <p class="text-sm text-yellow-800 mb-2 font-medium">⚠️ This link will not be shown again. Copy it now.</p>
+            <div class="flex gap-2">
+              <input 
+                type="text" 
+                :value="generatedUrl" 
+                readonly 
+                class="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-white text-sm font-mono"
+              />
+              <button 
+                @click="copyToClipboard"
+                class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors"
+              >
+                Copy
+              </button>
+            </div>
+          </div>
+          
+          <div class="flex gap-3">
+            <button
+              @click="generateLink"
+              :disabled="isGeneratingLink"
+              class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+            >
+              {{ isGeneratingLink ? 'Generating...' : 'Generate link' }}
+            </button>
+            <button
+              v-if="scout.scoutTokenHash"
+              @click="revokeLink"
+              :disabled="isRevokingLink"
+              class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+            >
+              {{ isRevokingLink ? 'Revoking...' : 'Revoke link' }}
+            </button>
+          </div>
+          
+          <p class="text-sm text-gray-600">
+            Generating a new link disables the old one. The scout can use this link to view their status without signing in.
           </p>
         </div>
       </div>
