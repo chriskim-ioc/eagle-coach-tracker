@@ -55,6 +55,15 @@ export const REQUIREMENT_STATUSES = [
   'complete',
 ] as const
 
+/** Human-readable labels for requirement statuses. */
+export const STATUS_LABELS: Record<(typeof REQUIREMENT_STATUSES)[number], string> = {
+  not_submitted: 'Not submitted',
+  submitted: 'Submitted',
+  under_review: 'Under review',
+  needs_correction: 'Needs correction',
+  complete: 'Complete',
+}
+
 /** Colors for urgency indicators. */
 export const URGENCY_COLORS = {
   green: '#16a34a',

@@ -61,6 +61,15 @@ const router = createRouter({
       name: 'not-authorized',
       component: () => import('../views/NotAuthorizedView.vue'),
     },
+    ...(import.meta.env.DEV
+      ? [
+          {
+            path: '/dev/ui',
+            name: 'dev-ui',
+            component: () => import('../views/DevUiView.vue'),
+          },
+        ]
+      : []),
     {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
