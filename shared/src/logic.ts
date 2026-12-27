@@ -2,22 +2,43 @@
 import type { Requirement, Stage } from './types'
 import { REQUIREMENT_KEYS } from './constants'
 
-/**
- * Calculate progress percentage from requirement statuses.
- * Returns 0-100, rounded to nearest integer.
- */
-export function calculateProgress(requirements: Record<string, Requirement>): number {
-  const totalRequirements = REQUIREMENT_KEYS.length
-  const completedCount = REQUIREMENT_KEYS.filter((key) => requirements[key]?.status === 'complete').length
-
-  return Math.round((completedCount / totalRequirements) * 100)
+/** Calculate the 18th birthday from date of birth. Returns ISO date string. */
+export function eagleDeadline(dateOfBirth: string): string {
+  const dob = new Date(dateOfBirth + 'T00:00:00Z')
+  const deadline = new Date(dob)
+  deadline.setUTCFullYear(dob.getUTCFullYear() + 18)
+  
+  // Handle leap day (Feb 29) by moving to Feb 28
+  if (dob.getUTCMonth() === 1 && dob.getUTCDate() === 29) {
+    deadline.setUTCDate(28)
+    deadline.setUTCMonth(1) // Ensure month is February
+  }
+  
+  return deadline.toISOString().split('T')[0]
 }
 
 /**
- * Determine if a scout needs attention (any requirement marked needs_correction).
+ * Calculate progress from requirement statuses.
+ * Returns { completed, total, percent } counting only complete.
  */
-export function needsAttention(requirements: Record<string, Requirement>): boolean {
-  return REQUIREMENT_KEYS.some((key) => requirements[key]?.status === 'needs_correction')
+export function calculateProgress(requirements: Record<string, Requirement>): { completed: number; total: number; percent: number } {
+  const totalRequirements = REQUIREMENT_KEYS.length
+  const completedCount = REQUIREMENT_KEYS.filter((key) => requirements[key]?.status === 'complete').length
+
+  return {
+    completed: completedCount,
+    total: totalRequirements,
+    percent: Math.round((completedCount / totalRequirements) * 100),
+  }
+}
+
+/**
+ * Get the list of requirements that need attention (status needs_correction).
+ */
+export function needsAttention(requirements: Record<string, Requirement>): Requirement[] {
+  return REQUIREMENT_KEYS
+    .filter((key) => requirements[key]?.status === 'needs_correction')
+    .map((key) => requirements[key])
 }
 
 /**
@@ -87,8 +108,8 @@ export function canAdvanceStage(currentStage: Stage, newStage: Stage, readyForCo
 }
 
 /**
- * Calculate age-out urgency based on days until deadline.
- * Green: > 90 days, Yellow: 30-90 days, Red: < 30 days
+ * Calculate urgency based on days until deadline.
+ * Red: deadline passed or ≤90 days, Yellow: 91-180 days, Green: >180 days
  */
 export function calculateUrgency(eagleDeadline: string, today: string): 'green' | 'yellow' | 'red' {
   const deadline = new Date(eagleDeadline + 'T00:00:00Z')
@@ -96,7 +117,7 @@ export function calculateUrgency(eagleDeadline: string, today: string): 'green' 
 
   const daysDiff = Math.ceil((deadline.getTime() - todayDate.getTime()) / (1000 * 60 * 60 * 24))
 
-  if (daysDiff > 90) return 'green'
-  if (daysDiff >= 30) return 'yellow'
-  return 'red'
+  if (daysDiff <= 90) return 'red'
+  if (daysDiff <= 180) return 'yellow'
+  return 'green'
 }

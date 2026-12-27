@@ -1,29 +1,56 @@
 // Unit tests for business logic functions. Tests pure logic without Firebase dependencies.
 import { describe, it, expect } from 'vitest'
-import { calculateProgress, needsAttention, isReadyForCouncil, getNextStage, canAdvanceStage } from './logic'
+import {
+  eagleDeadline,
+  calculateProgress,
+  needsAttention,
+  isReadyForCouncil,
+  getNextStage,
+  canAdvanceStage,
+  calculateUrgency,
+} from './logic'
 import type { Requirement } from './types'
 import { REQUIREMENT_KEYS } from './constants'
 
+describe('eagleDeadline', () => {
+  it('calculates 18th birthday for normal date', () => {
+    expect(eagleDeadline('2005-03-15')).toBe('2023-03-15')
+    expect(eagleDeadline('2000-12-31')).toBe('2018-12-31')
+  })
+
+  it('handles leap day birthday (Feb 29)', () => {
+    expect(eagleDeadline('2000-02-29')).toBe('2018-02-28')
+    expect(eagleDeadline('2004-02-29')).toBe('2022-02-28')
+  })
+
+  it('handles year boundaries', () => {
+    expect(eagleDeadline('1999-12-31')).toBe('2017-12-31')
+    expect(eagleDeadline('2001-01-01')).toBe('2019-01-01')
+  })
+})
+
 describe('calculateProgress', () => {
-  it('returns 0 when no requirements are complete', () => {
+  it('returns 0% when no requirements are complete', () => {
     const requirements: Record<string, Requirement> = {}
     REQUIREMENT_KEYS.forEach((key) => {
       requirements[key] = { key, status: 'not_submitted' }
     })
 
-    expect(calculateProgress(requirements)).toBe(0)
+    const result = calculateProgress(requirements)
+    expect(result).toEqual({ completed: 0, total: 8, percent: 0 })
   })
 
-  it('returns 100 when all requirements are complete', () => {
+  it('returns 100% when all requirements are complete', () => {
     const requirements: Record<string, Requirement> = {}
     REQUIREMENT_KEYS.forEach((key) => {
       requirements[key] = { key, status: 'complete' }
     })
 
-    expect(calculateProgress(requirements)).toBe(100)
+    const result = calculateProgress(requirements)
+    expect(result).toEqual({ completed: 8, total: 8, percent: 100 })
   })
 
-  it('returns 50 when half requirements are complete', () => {
+  it('returns 50% when half requirements are complete', () => {
     const requirements: Record<string, Requirement> = {}
     REQUIREMENT_KEYS.forEach((key, index) => {
       requirements[key] = {
@@ -32,30 +59,35 @@ describe('calculateProgress', () => {
       }
     })
 
-    expect(calculateProgress(requirements)).toBe(50)
+    const result = calculateProgress(requirements)
+    expect(result).toEqual({ completed: 4, total: 8, percent: 50 })
   })
 })
 
 describe('needsAttention', () => {
-  it('returns false when no requirements need correction', () => {
+  it('returns empty list when no requirements need correction', () => {
     const requirements: Record<string, Requirement> = {}
     REQUIREMENT_KEYS.forEach((key) => {
       requirements[key] = { key, status: 'complete' }
     })
 
-    expect(needsAttention(requirements)).toBe(false)
+    const result = needsAttention(requirements)
+    expect(result).toEqual([])
   })
 
-  it('returns true when one requirement needs correction', () => {
+  it('returns list of requirements with needs_correction status', () => {
     const requirements: Record<string, Requirement> = {}
     REQUIREMENT_KEYS.forEach((key, index) => {
       requirements[key] = {
         key,
-        status: index === 0 ? 'needs_correction' : 'complete',
+        status: index === 0 || index === 3 ? 'needs_correction' : 'complete',
       }
     })
 
-    expect(needsAttention(requirements)).toBe(true)
+    const result = needsAttention(requirements)
+    expect(result).toHaveLength(2)
+    expect(result[0].key).toBe('project_plan')
+    expect(result[1].key).toBe('letter_2')
   })
 })
 
@@ -111,5 +143,29 @@ describe('canAdvanceStage', () => {
   it('requires readyForCouncil for submitted_to_council transition', () => {
     expect(canAdvanceStage('collecting_documents', 'submitted_to_council', false)).toBe(false)
     expect(canAdvanceStage('collecting_documents', 'submitted_to_council', true)).toBe(true)
+  })
+})
+
+describe('calculateUrgency', () => {
+  it('returns red when deadline has passed', () => {
+    expect(calculateUrgency('2023-01-01', '2023-12-27')).toBe('red')
+  })
+
+  it('returns red when 90 days or fewer remain', () => {
+    expect(calculateUrgency('2024-03-27', '2024-01-01')).toBe('red')
+    expect(calculateUrgency('2024-03-27', '2024-01-27')).toBe('red')
+  })
+
+  it('returns yellow when 91-180 days remain', () => {
+    expect(calculateUrgency('2024-06-27', '2024-01-01')).toBe('yellow')
+    expect(calculateUrgency('2024-06-27', '2024-03-27')).toBe('yellow')
+  })
+
+  it('returns green when more than 180 days remain', () => {
+    expect(calculateUrgency('2024-12-31', '2024-01-01')).toBe('green')
+  })
+
+  it('handles deadline today', () => {
+    expect(calculateUrgency('2024-03-27', '2024-03-27')).toBe('red')
   })
 })
