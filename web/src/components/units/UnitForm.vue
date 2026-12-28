@@ -68,7 +68,10 @@ async function handleSubmit() {
   
   const result = unitSchema.safeParse(unitData)
   
+  console.log('[unit-form] validation result:', result)
+  
   if (!result.success) {
+    console.error('[unit-form] validation failed:', result.error)
     const errors: Record<string, string> = {}
     if (result.error && 'issues' in result.error) {
       result.error.issues.forEach((err) => {
