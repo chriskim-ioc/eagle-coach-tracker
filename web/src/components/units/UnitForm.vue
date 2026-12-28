@@ -71,16 +71,14 @@ async function handleSubmit() {
   console.log('[unit-form] validation result:', result)
   
   if (!result.success) {
-    console.error('[unit-form] validation failed:', result.error)
+    console.error('[unit-form] validation failed, issues:', result.error.issues)
     const errors: Record<string, string> = {}
-    if (result.error && 'issues' in result.error) {
-      result.error.issues.forEach((err) => {
-        const field = err.path[0]
-        if (typeof field === 'string') {
-          errors[field] = err.message
-        }
-      })
-    }
+    result.error.issues.forEach((err) => {
+      const field = err.path[0]
+      if (typeof field === 'string') {
+        errors[field] = err.message
+      }
+    })
     fieldErrors.value = errors
     return
   }
