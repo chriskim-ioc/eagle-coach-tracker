@@ -39,7 +39,12 @@ watch(leaderEmail, () => {
 })
 
 async function handleSubmit() {
-  console.log('[unit-form] handleSubmit called, authStore.user:', authStore.user)
+  console.log('[unit-form] handleSubmit called')
+  console.log('[unit-form] authStore.user:', authStore.user)
+  console.log('[unit-form] authStore.user?.uid:', authStore.user?.uid)
+  console.log('[unit-form] troopNumber:', troopNumber.value)
+  console.log('[unit-form] leaderName:', leaderName.value)
+  console.log('[unit-form] leaderEmail:', leaderEmail.value)
   
   if (!authStore.user) {
     console.error('[unit-form] no authenticated user')
