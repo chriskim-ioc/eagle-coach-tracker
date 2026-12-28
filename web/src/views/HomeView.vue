@@ -31,6 +31,11 @@ async function handleSignIn() {
     console.error('Sign-in failed:', error)
   }
 }
+
+async function handleSignOut() {
+  await authStore.signOut()
+  router.push({ name: 'home' })
+}
 </script>
 
 <template>
@@ -59,7 +64,7 @@ async function handleSignIn() {
         Go to Dashboard
       </button>
       <button 
-        @click="authStore.signOut()"
+        @click="handleSignOut"
         class="ml-2 px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700"
       >
         Sign Out
