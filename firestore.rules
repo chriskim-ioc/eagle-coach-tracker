@@ -41,6 +41,19 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/coaches/$(request.auth.uid));
         allow delete: if false;
       }
+      
+      // Activity subcollection
+      match /activity/{activityId} {
+        allow read: if request.auth != null && 
+          get(/databases/$(database)/documents/scouts/$(scoutId)).data.coachId == request.auth.uid;
+        allow create: if request.auth != null && 
+          get(/databases/$(database)/documents/scouts/$(scoutId)).data.coachId == request.auth.uid
+          && exists(/databases/$(database)/documents/coaches/$(request.auth.uid));
+        allow update: if request.auth != null && 
+          get(/databases/$(database)/documents/scouts/$(scoutId)).data.coachId == request.auth.uid
+          && exists(/databases/$(database)/documents/coaches/$(request.auth.uid));
+        allow delete: if false;
+      }
     }
     
     // AccessTokens: deny all client access
