@@ -48,7 +48,7 @@ export function useScouts() {
     errorMessage.value = null
     
     try {
-      await updateRequirement(scoutId, requirementId, updates)
+      await updateRequirement(scoutId, requirementId, updates, coachId)
       await addActivity(scoutId, requirementId, updates.status as string, coachId)
       await loadRequirements(scoutId)
     } catch (error) {
