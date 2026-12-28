@@ -82,6 +82,8 @@ async function handleSubmit() {
     return
   }
   
+  console.log('[unit-form] validation passed, calling saveUnit')
+  
   try {
     console.log('[unit-form] saving unit:', unitData)
     await saveUnit(unitData)
