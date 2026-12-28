@@ -45,12 +45,14 @@ async function handleSubmit() {
   
   if (!result.success) {
     const errors: Record<string, string> = {}
-    result.error.errors.forEach((err) => {
-      const field = err.path[0]
-      if (typeof field === 'string') {
-        errors[field] = err.message
-      }
-    })
+    if (result.error && 'issues' in result.error) {
+      result.error.issues.forEach((err) => {
+        const field = err.path[0]
+        if (typeof field === 'string') {
+          errors[field] = err.message
+        }
+      })
+    }
     fieldErrors.value = errors
     return
   }
