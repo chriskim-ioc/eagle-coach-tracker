@@ -1,6 +1,6 @@
 // Unit form: create or edit a unit. Validates with Zod schema and shows field-level errors.
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { saveUnit } from '@/lib/api/units'
 import { unitSchema } from '@shared/schemas'
@@ -23,6 +23,20 @@ const leaderEmail = ref(props.unit?.leaderEmail ?? '')
 const fieldErrors = ref<Record<string, string>>({})
 
 const isEditing = computed(() => !!props.unit)
+
+// Clear field errors when user starts typing
+watch(troopNumber, () => {
+  if (fieldErrors.value.troopNumber) delete fieldErrors.value.troopNumber
+})
+watch(councilDistrict, () => {
+  if (fieldErrors.value.councilDistrict) delete fieldErrors.value.councilDistrict
+})
+watch(leaderName, () => {
+  if (fieldErrors.value.leaderName) delete fieldErrors.value.leaderName
+})
+watch(leaderEmail, () => {
+  if (fieldErrors.value.leaderEmail) delete fieldErrors.value.leaderEmail
+})
 
 async function handleSubmit() {
   if (!authStore.user) return
@@ -58,9 +72,12 @@ async function handleSubmit() {
   }
   
   try {
+    console.log('[unit-form] saving unit:', unitData)
     await saveUnit(unitData)
+    console.log('[unit-form] save succeeded')
     emit('saved')
   } catch (err) {
+    console.error('[unit-form] save failed:', err)
     fieldErrors.value = { submit: err instanceof Error ? err.message : 'Failed to save unit' }
   }
 }
