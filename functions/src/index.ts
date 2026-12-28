@@ -244,10 +244,9 @@ export const getScoutStatus = onCall(async (request) => {
     const percent = total > 0 ? Math.round((completed / total) * 100) : 0
     
     // Extract name safely (first name and last initial only)
-    const fullName = scoutData.name || ''
-    const nameParts = fullName.split(' ')
-    const firstName = nameParts[0] || ''
-    const lastInitial = nameParts.length > 1 ? nameParts[nameParts.length - 1][0] : ''
+    const firstName = scoutData.firstName || ''
+    const lastName = scoutData.lastName || ''
+    const lastInitial = lastName ? lastName[0] : ''
     
     return {
       scout: {

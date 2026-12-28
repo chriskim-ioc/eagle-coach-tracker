@@ -1,5 +1,7 @@
 // Zod schemas for validating Scout and related data. Ensures type safety at runtime.
 import { z } from 'zod'
+import { STAGES } from './constants'
+import type { Stage } from './types'
 
 /** ISO date string YYYY-MM-DD */
 export const dateStringSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Must be YYYY-MM-DD format')
@@ -50,11 +52,19 @@ export const requirementSchema = z.object({
 
 export const projectSchema = z.object({
   title: z.string().min(1),
-  beneficiaryRepName: z.string().min(1),
-  address: z.string().min(1),
-  cost: z.number().positive().optional(),
-  hours: z.number().positive().optional(),
+  beneficiaryName: z.string().min(1),
+  beneficiaryAddress: z.string().min(1),
+  cost: z.number().min(0).optional(),
+  hours: z.number().min(0).optional(),
 })
+
+/** Map of stage name to the date the scout reached it. */
+export const stageDatesSchema = z
+  .object({})
+  .catchall(dateStringSchema)
+  .refine((dates) => Object.keys(dates).every((key) => STAGES.includes(key as Stage)), {
+    message: 'Unknown stage in stageDates',
+  })
 
 export const borSchema = z.object({
   date: dateStringSchema.optional(),
@@ -69,23 +79,22 @@ export const scoutSchema = z.object({
   id: z.string(),
   coachId: z.string(),
   unitId: z.string(),
-  name: z.string().min(1),
+  firstName: z.string().min(1).max(100),
+  lastName: z.string().min(1).max(100),
   email: z.string().email().optional(),
-  phone: z.string().optional(),
-  birthdate: dateStringSchema,
+  phone: z.string().regex(/^[0-9 +()-]{7,20}$/).optional(),
+  dateOfBirth: dateStringSchema,
   parentName: z.string().optional(),
   parentEmail: z.string().email().optional(),
   eagleDeadline: dateStringSchema,
   stage: stageSchema,
+  stageDates: stageDatesSchema,
   requirements: z.record(requirementKeySchema, requirementSchema),
   project: projectSchema.optional(),
   bor: borSchema.optional(),
   scoutTokenHash: z.string(),
   createdAt: dateStringSchema.optional(),
   updatedAt: dateStringSchema.optional(),
-  needsAttention: z.boolean().optional(),
-  progress: z.number().min(0).max(100).optional(),
-  readyForCouncil: z.boolean().optional(),
 })
 
 export const unitSchema = z.object({
@@ -122,8 +131,8 @@ export const activitySchema = z.object({
 export const scoutFormSchema = scoutSchema.omit({
   id: true,
   coachId: true,
+  eagleDeadline: true,
+  stage: true,
+  stageDates: true,
   requirements: true,
-  progress: true,
-  needsAttention: true,
-  readyForCouncil: true,
 })

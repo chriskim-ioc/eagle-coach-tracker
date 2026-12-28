@@ -4,7 +4,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useScouts } from '@/composables/useScouts'
 import { useAuthStore } from '@/stores/auth'
 import { useUnits } from '@/composables/useUnits'
-import { calculateProgress, calculateUrgency } from '@shared/logic'
+import { progress, urgency, daysUntilDeadline } from '@shared/logic'
 import type { Urgency } from '@shared/types'
 import { STAGES } from '@shared/constants'
 
@@ -32,20 +32,16 @@ const dashboardScouts = computed(() => {
     filtered = filtered.filter(s => s.stage !== 'done')
   }
   
-  // Calculate urgency and days until deadline for each scout
+  // Calculate urgency, days until deadline, and progress for each scout
   const today = new Date().toISOString().split('T')[0]
   const withUrgency = filtered.map(s => {
-    const deadlineDate = new Date(s.eagleDeadline)
-    const todayDate = new Date(today)
-    const daysUntil = Math.ceil((deadlineDate.getTime() - todayDate.getTime()) / (1000 * 60 * 60 * 24))
-    const urgencyLevel = calculateUrgency(s.eagleDeadline, today)
-    
+    const requirementList = Object.values(s.requirements ?? {})
     return {
       ...s,
-      daysUntilDeadline: daysUntil,
-      urgency: urgencyLevel,
-      progressPercent: calculateProgress([]).percent, // Placeholder
-      outstandingCount: 0, // Placeholder
+      daysUntilDeadline: daysUntilDeadline(s.eagleDeadline, today),
+      urgency: urgency(s.eagleDeadline, today),
+      progressPercent: progress(requirementList).percent,
+      outstandingCount: requirementList.filter(r => r.status !== 'complete').length,
     }
   })
   
@@ -141,7 +137,7 @@ function getUnitName(unitId: string): string {
           <tr v-for="scout in dashboardScouts" :key="scout.id" class="hover:bg-gray-50">
             <td class="px-6 py-4 whitespace-nowrap">
               <RouterLink :to="{ name: 'scout-detail', params: { id: scout.id } }" class="text-brand-600 hover:underline">
-                {{ scout.name }}
+                {{ scout.firstName }} {{ scout.lastName }}
               </RouterLink>
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">

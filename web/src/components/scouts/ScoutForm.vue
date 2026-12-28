@@ -1,8 +1,9 @@
-// Scout form: create or edit a scout. Validates with Zod schema.
+// Scout form: collects scout details and creates the record via createScout.
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { createScout } from '@/lib/api/scouts'
+import { eagleDeadline } from '@shared/logic'
 import type { Unit } from '@shared/types'
 
 const props = defineProps<{
@@ -15,9 +16,10 @@ const emit = defineEmits<{
 }>()
 
 const authStore = useAuthStore()
-const name = ref('')
+const firstName = ref('')
+const lastName = ref('')
 const unitId = ref('')
-const birthdate = ref('')
+const dateOfBirth = ref('')
 const email = ref('')
 const parentName = ref('')
 const parentEmail = ref('')
@@ -29,16 +31,21 @@ async function handleSubmit() {
   error.value = null
   
   try {
-    await createScout(authStore.user.uid, {
-      name: name.value,
+    const deadline = eagleDeadline(dateOfBirth.value)
+    
+    await createScout({
+      coachId: authStore.user.uid,
+      firstName: firstName.value,
+      lastName: lastName.value,
       unitId: unitId.value,
-      birthdate: birthdate.value,
+      dateOfBirth: dateOfBirth.value,
       email: email.value || undefined,
       parentName: parentName.value || undefined,
       parentEmail: parentEmail.value || undefined,
-      eagleDeadline: birthdate.value, // Will be computed properly in shared logic
+      eagleDeadline: deadline,
       stage: 'collecting_documents',
-      requirements: {} as never,
+      stageDates: {},
+      requirements: {},
       scoutTokenHash: '',
     })
     emit('saved')
@@ -54,9 +61,18 @@ async function handleSubmit() {
     
     <form @submit.prevent="handleSubmit">
       <div class="mb-4">
-        <label class="block text-sm font-medium mb-1">Scout Name *</label>
+        <label class="block text-sm font-medium mb-1">First Name *</label>
         <input 
-          v-model="name" 
+          v-model="firstName" 
+          required
+          class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-brand-600"
+        />
+      </div>
+      
+      <div class="mb-4">
+        <label class="block text-sm font-medium mb-1">Last Name *</label>
+        <input 
+          v-model="lastName" 
           required
           class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-brand-600"
         />
@@ -79,7 +95,7 @@ async function handleSubmit() {
       <div class="mb-4">
         <label class="block text-sm font-medium mb-1">Date of Birth *</label>
         <input 
-          v-model="birthdate" 
+          v-model="dateOfBirth" 
           type="date"
           required
           class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-brand-600"

@@ -47,7 +47,7 @@ onMounted(() => {
         </thead>
         <tbody>
           <tr v-for="scout in scouts" :key="scout.id" class="border-t">
-            <td class="px-4 py-2">{{ scout.name }}</td>
+            <td class="px-4 py-2">{{ scout.firstName }} {{ scout.lastName }}</td>
             <td class="px-4 py-2">{{ scout.unitId }}</td>
             <td class="px-4 py-2">{{ scout.stage }}</td>
             <td class="px-4 py-2">{{ scout.eagleDeadline }}</td>

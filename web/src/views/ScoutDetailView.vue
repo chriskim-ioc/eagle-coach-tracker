@@ -8,7 +8,7 @@ import { getScout } from '@/lib/api/scouts'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import type { Scout } from '@shared/types'
 import { REQUIREMENT_LABELS, REQUIREMENT_STATUSES } from '@shared/constants'
-import { calculateProgress, needsAttention, getNextStage } from '@shared/logic'
+import { progress, needsAttention, getNextStage, readyForCouncil } from '@shared/logic'
 
 const route = useRoute()
 const { requirements, isLoading, errorMessage, loadRequirements, saveRequirement, changeStage } = useScouts()
@@ -26,9 +26,9 @@ const showGeneratedUrl = ref(false)
 const isGeneratingLink = ref(false)
 const isRevokingLink = ref(false)
 
-const progress = computed(() => {
+const progressSummary = computed(() => {
   if (requirements.value.length === 0) return { completed: 0, total: 8, percent: 0 }
-  return calculateProgress(requirements.value)
+  return progress(requirements.value)
 })
 
 const attentionItems = computed(() => {
@@ -40,9 +40,8 @@ const nextStage = computed(() => {
   return getNextStage(scout.value.stage)
 })
 
-const canSubmitToCouncil = computed(() => {
-  // Check if all requirements are complete
-  return requirements.value.every(r => r.status === 'complete')
+const isReady = computed(() => {
+  return readyForCouncil(requirements.value)
 })
 
 onMounted(async () => {
@@ -220,7 +219,7 @@ async function copyToClipboard() {
     <div v-else-if="scout">
       <!-- Scout Profile -->
       <div class="bg-white rounded-card shadow p-6 mb-6">
-        <h2 class="text-2xl font-semibold mb-4">{{ scout.name }}</h2>
+        <h2 class="text-2xl font-semibold mb-4">{{ scout.firstName }} {{ scout.lastName }}</h2>
         
         <div class="space-y-2">
           <p><strong>Unit:</strong> {{ scout.unitId }}</p>
@@ -241,13 +240,13 @@ async function copyToClipboard() {
           </p>
           <button
             @click="startStageTransition"
-            :disabled="nextStage === 'submitted_to_council' && !canSubmitToCouncil"
-            :title="nextStage === 'submitted_to_council' && !canSubmitToCouncil ? 'All requirements must be complete before submitting to council' : ''"
+            :disabled="nextStage === 'submitted_to_council' && !isReady"
+            :title="nextStage === 'submitted_to_council' && !isReady ? 'All requirements must be complete before submitting to council' : ''"
             class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
           >
             Move to {{ nextStage.replace('_', ' ') }}
           </button>
-          <p v-if="nextStage === 'submitted_to_council' && !canSubmitToCouncil" class="text-sm text-yellow-700">
+          <p v-if="nextStage === 'submitted_to_council' && !isReady" class="text-sm text-yellow-700">
             ⚠️ All requirements must be complete before submitting to council
           </p>
         </div>
@@ -308,13 +307,13 @@ async function copyToClipboard() {
         <h3 class="text-xl font-semibold mb-4">Progress</h3>
         <div class="mb-2">
           <div class="flex justify-between text-sm text-gray-600 mb-1">
-            <span>{{ progress.completed }} of {{ progress.total }} requirements complete</span>
-            <span>{{ progress.percent }}%</span>
+            <span>{{ progressSummary.completed }} of {{ progressSummary.total }} requirements complete</span>
+            <span>{{ progressSummary.percent }}%</span>
           </div>
           <div class="w-full bg-gray-200 rounded-full h-4">
             <div 
               class="bg-brand-600 h-4 rounded-full transition-all"
-              :style="{ width: progress.percent + '%' }"
+              :style="{ width: progressSummary.percent + '%' }"
             ></div>
           </div>
         </div>

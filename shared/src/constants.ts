@@ -70,3 +70,9 @@ export const URGENCY_COLORS = {
   yellow: '#ca8a04',
   red: '#dc2626',
 } as const
+
+/** Days left at or below this are urgent (red). */
+export const URGENCY_RED_DAYS = 90
+
+/** Days left at or below this need attention (yellow); above it is green. */
+export const URGENCY_YELLOW_DAYS = 180

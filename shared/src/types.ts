@@ -51,8 +51,8 @@ export interface Requirement {
 /** Service project details. */
 export interface Project {
   title: string
-  beneficiaryRepName: string
-  address: string
+  beneficiaryName: string
+  beneficiaryAddress: string
   cost?: number
   hours?: number
 }
@@ -67,28 +67,30 @@ export interface Bor {
   submittedBy?: string
 }
 
+/** Date the scout reached each stage, keyed by stage name. */
+export type StageDates = Partial<Record<Stage, string>>
+
 /** Scout record stored in Firestore. */
 export interface Scout {
   id: string
   coachId: string
   unitId: string
-  name: string
+  firstName: string
+  lastName: string
   email?: string
   phone?: string
-  birthdate: string // YYYY-MM-DD
+  dateOfBirth: string // YYYY-MM-DD
   parentName?: string
   parentEmail?: string
   eagleDeadline: string // YYYY-MM-DD (18th birthday)
   stage: Stage
+  stageDates: StageDates
   requirements: Record<RequirementKey, Requirement>
   project?: Project
   bor?: Bor
   scoutTokenHash: string
   createdAt?: string
   updatedAt?: string
-  needsAttention?: boolean
-  progress?: number // 0-100
-  readyForCouncil?: boolean
 }
 
 /** Unit record. */
@@ -112,7 +114,7 @@ export interface Coach {
 }
 
 /** Activity log entry. */
-export interface Activity {
+export interface ActivityEntry {
   id: string
   scoutId: string
   requirementKey?: RequirementKey
