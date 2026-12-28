@@ -48,8 +48,12 @@ export function useScouts() {
     errorMessage.value = null
     
     try {
+      // Get the old status before updating
+      const oldRequirement = requirements.value.find(r => r.id === requirementId)
+      const oldStatus = oldRequirement?.status ?? 'not_submitted'
+      
       await updateRequirement(scoutId, requirementId, updates, coachId)
-      await addActivity(scoutId, requirementId, updates.status as string, coachId)
+      await addActivity(scoutId, requirementId, oldStatus, updates.status as string, coachId)
       await loadRequirements(scoutId)
     } catch (error) {
       errorMessage.value = error instanceof Error ? error.message : 'Failed to save requirement'

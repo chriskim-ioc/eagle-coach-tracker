@@ -83,11 +83,12 @@ export async function updateRequirement(scoutId: string, requirementId: string, 
   })
 }
 
-export async function addActivity(scoutId: string, requirementKey: string, newStatus: string, coachId: string): Promise<void> {
+export async function addActivity(scoutId: string, requirementKey: string, oldStatus: string, newStatus: string, coachId: string): Promise<void> {
   const db = getDb()
   const activityRef = doc(collection(db, 'scouts', scoutId, 'activity'))
   await setDoc(activityRef, {
     requirementKey,
+    oldStatus,
     newStatus,
     coachId,
     timestamp: serverTimestamp(),
