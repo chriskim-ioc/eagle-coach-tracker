@@ -1,6 +1,7 @@
 // Coach dashboard: shows table of scouts with sorting, filters, and urgency badges.
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { useScouts } from '@/composables/useScouts'
 import { useAuthStore } from '@/stores/auth'
 import { useUnits } from '@/composables/useUnits'
@@ -11,6 +12,7 @@ import { STAGES } from '@shared/constants'
 const { scouts, isLoading, errorMessage, loadScouts } = useScouts()
 const { units, loadUnits } = useUnits()
 const authStore = useAuthStore()
+const router = useRouter()
 
 const filterUnit = ref<string>('')
 const filterStage = ref<string>('')
@@ -71,6 +73,11 @@ onMounted(async () => {
 function getUnitName(unitId: string): string {
   const unit = units.value.find(u => u.id === unitId)
   return unit ? `Troop ${unit.troopNumber}` : unitId
+}
+
+async function handleSignOut() {
+  await authStore.signOut()
+  router.push({ name: 'home' })
 }
 </script>
 
@@ -177,7 +184,7 @@ function getUnitName(unitId: string): string {
     
     <!-- Sign Out -->
     <button 
-      @click="authStore.signOut()"
+      @click="handleSignOut"
       class="mt-8 px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700"
     >
       Sign Out
