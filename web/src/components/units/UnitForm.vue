@@ -39,15 +39,7 @@ watch(leaderEmail, () => {
 })
 
 async function handleSubmit() {
-  console.log('[unit-form] handleSubmit called')
-  console.log('[unit-form] authStore.user:', authStore.user)
-  console.log('[unit-form] authStore.user?.uid:', authStore.user?.uid)
-  console.log('[unit-form] troopNumber:', troopNumber.value)
-  console.log('[unit-form] leaderName:', leaderName.value)
-  console.log('[unit-form] leaderEmail:', leaderEmail.value)
-  
   if (!authStore.user) {
-    console.error('[unit-form] no authenticated user')
     fieldErrors.value = { submit: 'You must be signed in to save units' }
     return
   }
@@ -70,13 +62,7 @@ async function handleSubmit() {
   
   const result = unitSchema.safeParse(unitData)
   
-  console.log('[unit-form] validation result:', result)
-  
   if (!result.success) {
-    console.error('[unit-form] validation failed')
-    result.error.issues.forEach((issue, i) => {
-      console.error(`[unit-form] issue ${i}:`, issue.path, issue.message)
-    })
     const errors: Record<string, string> = {}
     result.error.issues.forEach((err) => {
       const field = err.path[0]
@@ -88,15 +74,10 @@ async function handleSubmit() {
     return
   }
   
-  console.log('[unit-form] validation passed, calling saveUnit')
-  
   try {
-    console.log('[unit-form] saving unit:', unitData)
     await saveUnit(unitData)
-    console.log('[unit-form] save succeeded')
     emit('saved')
   } catch (err) {
-    console.error('[unit-form] save failed:', err)
     fieldErrors.value = { submit: err instanceof Error ? err.message : 'Failed to save unit' }
   }
 }
