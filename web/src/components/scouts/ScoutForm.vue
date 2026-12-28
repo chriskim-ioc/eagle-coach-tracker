@@ -51,13 +51,6 @@ watch(unitId, () => { if (fieldErrors.value.unitId) delete fieldErrors.value.uni
 watch(dateOfBirth, () => { if (fieldErrors.value.dateOfBirth) delete fieldErrors.value.dateOfBirth })
 
 async function handleSubmit() {
-  console.log('[scout-form] handleSubmit called')
-  console.log('[scout-form] authStore.user:', authStore.user?.uid)
-  console.log('[scout-form] firstName:', firstName.value)
-  console.log('[scout-form] lastName:', lastName.value)
-  console.log('[scout-form] unitId:', unitId.value)
-  console.log('[scout-form] dateOfBirth:', dateOfBirth.value)
-  
   if (!authStore.user) {
     fieldErrors.value = { submit: 'You must be signed in to save scouts' }
     return
@@ -109,13 +102,7 @@ async function handleSubmit() {
   // For editing, validate the full scout object
   const result = scoutSchema.safeParse({ id: props.scout.id, ...scoutData })
   
-  console.log('[scout-form] validation result:', result.success)
-  
   if (!result.success) {
-    console.error('[scout-form] validation failed')
-    result.error.issues.forEach((issue, i) => {
-      console.error(`[scout-form] issue ${i}:`, issue.path, issue.message)
-    })
     const errors: Record<string, string> = {}
     result.error.issues.forEach((err) => {
       const field = err.path[0]
