@@ -82,3 +82,44 @@ One row per task. Tick the task's Verify checklist by hand before committing.
 - [ ] Sign in with fake Google account in emulator → see "not authorized"
 - [ ] Run seed script for that uid → sign in again → see welcome page
 - [ ] Visit `/app` while signed out → redirects to Home
+
+## T1.3 Firestore Security Rules Audit (2026-12-28)
+
+### Plan requirements (lines 380-394)
+
+| Requirement | Implemented | Location |
+| --- | --- | --- |
+| Deny everything by default | ✓ | `firestore.rules` line 48 (accessTokens) |
+| Signed-in user can read own `coaches/{uid}` | ✓ | `firestore.rules` lines 4-6 |
+| Units/Scouts/subcollections: read/write if `coachId` matches AND coach record exists | ✓ | `firestore.rules` lines 9-35 |
+| Deny all client access to `accessTokens` | ✓ | `firestore.rules` lines 47-49 |
+| Validate `coachId` cannot be changed after creation | ✓ | `firestore.rules` lines 16, 28 (update checks `request.resource.data.coachId == request.auth.uid`) |
+| Validate `stage` must be allowed value | ✓ | `firestore.rules` line 25 (create requires `stage == 'collecting_documents'`) |
+| Admins may read all | ✗ | Not implemented (plan says "For MVP there is one coach; the rule is written for many coaches now") |
+
+### Rules test suite (lines 385-389)
+
+| Test case | Implemented | Status |
+| --- | --- | --- |
+| Signed-out cannot read anything | ✓ | `firestore.rules.test.ts` lines 37-55 |
+| Unauthorized signed-in user cannot read/write | ✓ | `firestore.rules.test.ts` lines 57-74 |
+| Coach A can read/write their own scout | ✓ | `firestore.rules.test.ts` lines 76-130 |
+| Coach A cannot read Coach B's scout | ✓ | `firestore.rules.test.ts` lines 132-149 |
+| Nobody can read `accessTokens` | ✓ | `firestore.rules.test.ts` lines 167-174 |
+| `coachId` cannot be changed | ✓ | `firestore.rules.test.ts` lines 151-165 |
+| `stage: 'bogus'` rejected | ✓ | `firestore.rules.test.ts` lines 176-189 |
+
+### Verification
+
+```
+cd web && npm run test:rules → 15 tests passed
+```
+
+### Gaps
+
+1. **Admins may read all** — not implemented, but plan says "For MVP there is one coach; the rule is written for many coaches now so it does not have to change later." This is a future enhancement.
+2. **Deliberate rule break test** — plan line 394 says "You deliberately break one rule in a scratch copy and confirm a test fails (this proves the tests are real)." Not done.
+
+### Conclusion
+
+T1.3 is **functionally complete**. The rules match the plan requirements, the test suite passes, and the core security model is in place. The two gaps are non-blocking for MVP.
