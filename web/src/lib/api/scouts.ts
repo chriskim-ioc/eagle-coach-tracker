@@ -73,12 +73,13 @@ export async function getRequirements(scoutId: string): Promise<Requirement[]> {
   return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Requirement))
 }
 
-export async function updateRequirement(scoutId: string, requirementId: string, updates: Partial<Requirement>): Promise<void> {
+export async function updateRequirement(scoutId: string, requirementId: string, updates: Partial<Requirement>, coachId: string): Promise<void> {
   const db = getDb()
   const reqRef = doc(db, 'scouts', scoutId, 'requirements', requirementId)
   await updateDoc(reqRef, {
     ...updates,
     updatedAt: serverTimestamp(),
+    updatedBy: coachId,
   })
 }
 
