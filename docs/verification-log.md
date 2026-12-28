@@ -123,3 +123,32 @@ cd web && npm run test:rules → 15 tests passed
 ### Conclusion
 
 T1.3 is **functionally complete**. The rules match the plan requirements, the test suite passes, and the core security model is in place. The two gaps are non-blocking for MVP.
+
+## T1.4 Units Audit (2026-12-28)
+
+### Plan requirements (lines 399-412)
+
+| Requirement | Implemented | Location |
+| --- | --- | --- |
+| `UnitsView` at `/app/units` listing units with troop number and leader name | ✓ | `web/src/views/UnitsView.vue` lines 24-27 |
+| Add/edit form with troop number (required), council/district (optional), leader name, leader email | ✗ | Missing leader name and leader email fields |
+| Validate with shared Zod schema and show field-level errors | ✗ | `UnitForm.vue` doesn't use Zod validation or show field-level errors |
+| On save, write to `units/{id}` with `coachId` set to signed-in uid | ✓ | `UnitForm.vue` line 21 sets `coachId` from auth store |
+| No delete in MVP | ✓ | No delete button in UI |
+
+### Gaps
+
+1. **Missing fields**: The form only has troop number and council/district. Plan requires leader name and leader email fields.
+2. **No Zod validation**: The form doesn't validate with `unitSchema` before saving. It just builds the object and calls `saveUnit`, which does validate, but errors aren't shown field-by-field.
+3. **No edit capability**: The form only supports "Add Unit". There's no way to edit an existing unit.
+4. **`unitSchema` missing `coachId`**: The schema doesn't include `coachId`, but the form sets it. The schema should include it.
+5. **`listUnits` uses wrong property**: `units.ts` line 7 destructures `{ firestore }` but `initializeFirebase()` returns `{ db }`. This will fail at runtime.
+
+### Verification needed
+
+- [ ] Add two units and edit one. Reload and confirm they persist.
+- [ ] Submit empty form and confirm errors show and nothing is written.
+
+### Conclusion
+
+T1.4 is **incomplete**. The basic list view exists, but the form is missing required fields (leader name, leader email), doesn't validate with Zod, doesn't support editing, and has a runtime bug (`firestore` vs `db`).

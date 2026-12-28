@@ -96,10 +96,12 @@ export interface Scout {
 /** Unit record. */
 export interface Unit {
   id: string
+  coachId: string
   troopNumber: string
   councilDistrict: string
+  leaderName: string
+  leaderEmail: string
   leaderTokenHash: string
-  leaderContact?: string
   createdAt?: string
   updatedAt?: string
 }

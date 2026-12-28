@@ -99,10 +99,12 @@ export const scoutSchema = z.object({
 
 export const unitSchema = z.object({
   id: z.string(),
+  coachId: z.string(),
   troopNumber: z.string().min(1),
   councilDistrict: z.string().min(1),
+  leaderName: z.string().min(1),
+  leaderEmail: z.string().email(),
   leaderTokenHash: z.string(),
-  leaderContact: z.string().optional(),
   createdAt: dateStringSchema.optional(),
   updatedAt: dateStringSchema.optional(),
 })
