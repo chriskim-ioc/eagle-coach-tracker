@@ -49,3 +49,36 @@ One row per task. Tick the task's Verify checklist by hand before committing.
 
 - Existing emulator scout documents still carry the old field names; delete and recreate them.
 - `shared/src/logic.ts` is still a single file; the plan asks for one file per function with sibling tests.
+
+## T1.2 audit — coach sign-in and allow-list
+
+### Implemented (verified against plan lines 364-395)
+
+| Plan requirement | Status | Notes |
+| --- | --- | --- |
+| `signInWithGoogle()` | ✓ | Popup sign-in |
+| `signOutUser()` | ✓ | |
+| `watchAuthState(callback)` | ✓ | Returns unsubscribe |
+| `fetchCoach(uid)` | ✓ | Returns `Coach \| null` |
+| Pinia store `user`, `coach`, `isLoading` | ✓ | `stores/auth.ts` |
+| `signIn()`, `signOut()` actions | ✓ | |
+| Subscribe to `onAuthStateChanged` in `main.ts` | ✓ | Before router starts |
+| `requireCoach` guard with `meta: { requiresCoach: true }` | ✓ | `router/guards.ts`, applied to `/app` routes |
+| Guard waits for loading flag | ✓ | Polls `isLoading` |
+| `/app` route shows "Welcome, \<name>" | **✗** | **Missing** |
+| "Not authorized" page | ✓ | `NotAuthorizedView.vue` |
+| Sign out button on not-authorized page | ✓ | |
+| `scripts/seedCoach.ts` with `--uid`, `--name`, `--email`, `--role`, `--emulator`/`--production` | ✓ | Admin SDK, refuses without flag |
+| Install `firebase-admin` and `tsx` as root dev deps | ✓ | |
+| Coach type has `updatedAt` | **✗** | Seed script writes it, schema lacks it |
+
+### Gaps to fix
+
+1. **`AppHomeView.vue`** must display "Welcome, \<name>" for authorized coaches.
+2. **`shared/src/types.ts` Coach interface** and **`shared/src/schemas.ts` coachSchema** must include `updatedAt?: string`.
+
+### Manual verification still outstanding (not code gaps)
+
+- [ ] Sign in with fake Google account in emulator → see "not authorized"
+- [ ] Run seed script for that uid → sign in again → see welcome page
+- [ ] Visit `/app` while signed out → redirects to Home

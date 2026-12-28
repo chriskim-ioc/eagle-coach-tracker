@@ -111,6 +111,7 @@ export interface Coach {
   email: string
   role: CoachRole
   createdAt?: string
+  updatedAt?: string
 }
 
 /** Activity log entry. */

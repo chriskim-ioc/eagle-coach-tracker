@@ -76,7 +76,8 @@ function getUnitName(unitId: string): string {
 
 <template>
   <div class="max-w-7xl mx-auto p-6">
-    <h1 class="text-3xl font-bold mb-6 text-brand-600">Coach Dashboard</h1>
+    <h1 class="text-3xl font-bold mb-2 text-brand-600">Coach Dashboard</h1>
+    <p class="text-gray-700 mb-6">Welcome, {{ authStore.coach?.name }}</p>
     
     <!-- Filters -->
     <div class="bg-white rounded-card shadow p-4 mb-6">

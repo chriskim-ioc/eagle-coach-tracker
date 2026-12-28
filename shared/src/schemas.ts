@@ -113,6 +113,7 @@ export const coachSchema = z.object({
   email: z.string().email(),
   role: coachRoleSchema,
   createdAt: dateStringSchema.optional(),
+  updatedAt: dateStringSchema.optional(),
 })
 
 export const activitySchema = z.object({
