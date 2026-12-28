@@ -54,6 +54,8 @@ async function handleSubmit() {
   
   fieldErrors.value = {}
   
+  const today = new Date().toISOString().split('T')[0]
+  
   const unitData: Unit = {
     id: props.unit?.id ?? crypto.randomUUID(),
     coachId: authStore.user.uid,
@@ -62,8 +64,8 @@ async function handleSubmit() {
     leaderName: leaderName.value,
     leaderEmail: leaderEmail.value,
     leaderTokenHash: props.unit?.leaderTokenHash ?? '',
-    createdAt: props.unit?.createdAt ?? new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    createdAt: props.unit?.createdAt ?? today,
+    updatedAt: today,
   }
   
   const result = unitSchema.safeParse(unitData)
