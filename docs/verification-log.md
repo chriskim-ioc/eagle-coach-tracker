@@ -152,3 +152,34 @@ T1.3 is **functionally complete**. The rules match the plan requirements, the te
 ### Conclusion
 
 T1.4 is **incomplete**. The basic list view exists, but the form is missing required fields (leader name, leader email), doesn't validate with Zod, doesn't support editing, and has a runtime bug (`firestore` vs `db`).
+
+## T1.5 Scouts Audit (2026-12-28)
+
+### Plan requirements (lines 415-428)
+
+| Requirement | Implemented | Location |
+| --- | --- | --- |
+| `ScoutsView` at `/app/scouts` with table: name, unit, stage, deadline | ✓ | `web/src/views/ScoutsView.vue` lines 35-48 |
+| Add/edit form for all scout fields plus project fields | ✗ | Missing project fields (title, beneficiary name, address, cost, hours) |
+| Date of birth drives `eagleDeadline`, computed with shared function on save | ✓ | `ScoutForm.vue` line 25 calls `eagleDeadline(dateOfBirth.value)` |
+| Unit is a dropdown of existing units | ✓ | `ScoutForm.vue` lines 57-65 |
+| On creating, write in one batch: scout doc + 8 requirement docs | ✓ | `scouts.ts` lines 32-55 uses `writeBatch` |
+| Show scout detail page at `/app/scouts/:id` with profile and project info | ✓ | `web/src/views/ScoutDetailView.vue` exists |
+
+### Gaps
+
+1. **Missing project fields**: The form doesn't include project title, beneficiary name, beneficiary address, cost, or hours.
+2. **No edit support**: The form only supports "Add Scout", no way to edit existing scouts.
+3. **No field-level Zod validation**: Errors aren't shown field-by-field (similar to the units issue we just fixed).
+4. **`eagleDeadline` not shown read-only**: The plan says it should be "shown read-only" on the form, but it's not displayed.
+5. **Table shows `unitId` instead of unit name**: The table column shows the raw `unitId` instead of looking up the unit's troop number.
+
+### Verification needed
+
+- [ ] Create a scout. In Emulator UI you see the scout document and exactly 8 requirement documents.
+- [ ] Edit the date of birth: `eagleDeadline` updates correctly.
+- [ ] A scout whose unit is deleted or missing does not crash the table.
+
+### Conclusion
+
+T1.5 is **incomplete**. The basic list view and detail page exist, and the batch create logic is correct, but the form is missing project fields, edit support, field-level validation, and the read-only deadline display.
