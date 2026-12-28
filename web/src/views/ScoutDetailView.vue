@@ -85,14 +85,24 @@ async function saveRequirementStatus(requirementId: string) {
   }
   
   try {
+    const updates: Partial<Requirement> = {
+      status: edited.status as 'not_submitted' | 'submitted' | 'under_review' | 'needs_correction' | 'complete',
+    }
+    
+    // Only include message if status is needs_correction and message has a value
+    if (edited.status === 'needs_correction' && edited.message) {
+      updates.message = edited.message
+    }
+    
+    // Only include notes if they have a value
+    if (edited.notes) {
+      updates.notes = edited.notes
+    }
+    
     await saveRequirement(
       scout.value.id,
       requirementId,
-      {
-        status: edited.status as 'not_submitted' | 'submitted' | 'under_review' | 'needs_correction' | 'complete',
-        message: edited.message || undefined,
-        notes: edited.notes || undefined,
-      },
+      updates,
       authStore.user.uid
     )
     
