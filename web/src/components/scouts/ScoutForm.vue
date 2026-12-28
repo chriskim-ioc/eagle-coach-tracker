@@ -79,17 +79,19 @@ async function handleSubmit() {
     lastName: lastName.value,
     unitId: unitId.value,
     dateOfBirth: dateOfBirth.value,
-    email: email.value || undefined,
-    phone: phone.value || undefined,
-    parentName: parentName.value || undefined,
-    parentEmail: parentEmail.value || undefined,
     eagleDeadline: computedDeadline.value,
     stage: props.scout?.stage ?? 'collecting_documents',
     stageDates: props.scout?.stageDates ?? {},
     requirements: props.scout?.requirements ?? {},
-    project: project,
     scoutTokenHash: props.scout?.scoutTokenHash ?? '',
   }
+  
+  // Only include optional fields if they have values
+  if (email.value) scoutData.email = email.value
+  if (phone.value) scoutData.phone = phone.value
+  if (parentName.value) scoutData.parentName = parentName.value
+  if (parentEmail.value) scoutData.parentEmail = parentEmail.value
+  if (project) scoutData.project = project
   
   // For new scouts, skip full validation since createScout creates requirements in the batch
   // Just validate the basic fields we're collecting from the form
