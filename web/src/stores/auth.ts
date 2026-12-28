@@ -47,7 +47,11 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function signIn() {
-    await signInWithGoogle()
+    const user = await signInWithGoogle()
+    // Wait for the coach record to load before returning
+    const coachRecord = await fetchCoach(user.uid)
+    coach.value = coachRecord
+    isLoading.value = false
   }
 
   async function signOut() {
