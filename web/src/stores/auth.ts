@@ -26,11 +26,14 @@ export const useAuthStore = defineStore('auth', () => {
       user.value = currentUser
 
       if (currentUser) {
+        console.log('[auth] user signed in:', currentUser.uid)
         fetchCoach(currentUser.uid)
           .then((coachRecord) => {
+            console.log('[auth] coach record:', coachRecord)
             coach.value = coachRecord
           })
-          .catch(() => {
+          .catch((err) => {
+            console.error('[auth] fetchCoach failed:', err)
             coach.value = null
           })
           .finally(() => {
