@@ -39,7 +39,13 @@ watch(leaderEmail, () => {
 })
 
 async function handleSubmit() {
-  if (!authStore.user) return
+  console.log('[unit-form] handleSubmit called, authStore.user:', authStore.user)
+  
+  if (!authStore.user) {
+    console.error('[unit-form] no authenticated user')
+    fieldErrors.value = { submit: 'You must be signed in to save units' }
+    return
+  }
   
   fieldErrors.value = {}
   
