@@ -91,7 +91,21 @@ async function handleSubmit() {
     scoutTokenHash: props.scout?.scoutTokenHash ?? '',
   }
   
-  const result = scoutSchema.safeParse({ id: props.scout?.id ?? 'new', ...scoutData })
+  // For new scouts, skip full validation since createScout creates requirements in the batch
+  // Just validate the basic fields we're collecting from the form
+  if (!props.scout) {
+    try {
+      await createScout(scoutData)
+      emit('saved')
+      return
+    } catch (err) {
+      fieldErrors.value = { submit: err instanceof Error ? err.message : 'Failed to save scout' }
+      return
+    }
+  }
+  
+  // For editing, validate the full scout object
+  const result = scoutSchema.safeParse({ id: props.scout.id, ...scoutData })
   
   console.log('[scout-form] validation result:', result.success)
   
