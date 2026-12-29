@@ -123,6 +123,16 @@ async function createTestData() {
   console.log(`   Scout ready for BOR: ${token}`)
   console.log(`   Scout not ready: ${token2}`)
   console.log(`   Scout token (wrong type): ${scoutToken}`)
+  
+  // Save tokens to JSON file for test script to use
+  const fs = await import('fs')
+  const tokensData = {
+    validBor: token,
+    notReadyBor: token2,
+    scoutToken: scoutToken,
+  }
+  fs.writeFileSync('test-tokens.json', JSON.stringify(tokensData, null, 2))
+  console.log('\n💾 Tokens saved to test-tokens.json')
   console.log('\n🧪 Testing commands:')
   console.log(`\n1. Test getBorForm (valid token):`)
   console.log(`   curl -X POST http://localhost:5001/eagle-coach-tracker/us-central1/getBorForm \\`)
