@@ -86,18 +86,38 @@ async function runTest(name: string, functionName: string, data: any, expected: 
  * Test 1: Get BOR Form with valid token.
  */
 async function testGetBorFormValid(): Promise<TestResult> {
-  return await runTest(
-    'Get BOR Form - Valid Token',
-    'getBorForm',
-    { data: { token: TOKENS.validBor } },
-    {
-      scout: {
-        firstName: 'John',
-        lastInitial: 'S',
-      },
-      bor: null,
+  // This test checks that getBorForm returns scout info.
+  // The 'bor' field may be null (no BOR data yet) or contain data (if previously submitted).
+  // We just check that the scout info is correct.
+  console.log(`\n🧪 Test: Get BOR Form - Valid Token`)
+  console.log(`   Function: getBorForm`)
+  console.log(`   Expected: Scout info with firstName and lastInitial`)
+  
+  try {
+    const actual = await callFunction('getBorForm', { data: { token: TOKENS.validBor } })
+    console.log(`   Actual: ${JSON.stringify(actual)}`)
+    
+    // Check that we got scout info (bor may be null or have data)
+    const passed = actual.scout && 
+                   actual.scout.firstName === 'John' && 
+                   actual.scout.lastInitial === 'S'
+    
+    return {
+      name: 'Get BOR Form - Valid Token',
+      passed,
+      expected: 'Scout info with firstName=John and lastInitial=S',
+      actual: JSON.stringify(actual),
     }
-  )
+  } catch (error) {
+    console.log(`   ❌ Error: ${error}`)
+    return {
+      name: 'Get BOR Form - Valid Token',
+      passed: false,
+      expected: 'Scout info with firstName=John and lastInitial=S',
+      actual: 'Error occurred',
+      error: String(error),
+    }
+  }
 }
 
 /**
