@@ -9,7 +9,8 @@
     "emulators": "node scripts/syncShared.mjs && firebase emulators:start",
     "sync-shared": "node scripts/syncShared.mjs",
     "setup-test-data": "node scripts/setup-test-data.ts setup",
-    "cleanup-test-data": "node scripts/setup-test-data.ts cleanup"
+    "cleanup-test-data": "node scripts/setup-test-data.ts cleanup",
+    "test-bor-functions": "node scripts/test-bor-functions.ts"
   },
   "devDependencies": {
     "firebase-admin": "^14.7.0"
