@@ -49,6 +49,11 @@ export const issueLink = onCall(async (request) => {
     if (!scoutDoc.exists || scoutDoc.data()?.coachId !== coachId) {
       throw new Error('Scout not found or not owned by coach')
     }
+  } else if (type === 'unit') {
+    const unitDoc = await db.collection('units').doc(targetId).get()
+    if (!unitDoc.exists || unitDoc.data()?.coachId !== coachId) {
+      throw new Error('Unit not found or not owned by coach')
+    }
   }
 
   // Generate new token
@@ -374,10 +379,14 @@ export const getUnitStatus = onCall(async (request) => {
       const scoutData = scoutDoc.data()
       
       // Skip scouts in 'done' stage older than 90 days
-      if (scoutData.stage === 'done') {
-        const updatedAt = scoutData.updatedAt?.toDate()
-        if (updatedAt && updatedAt < ninetyDaysAgo) {
-          continue
+      if (scoutData.stage === 'done' && scoutData.updatedAt) {
+        try {
+          const updatedAt = scoutData.updatedAt.toDate()
+          if (updatedAt < ninetyDaysAgo) {
+            continue
+          }
+        } catch {
+          // If we can't parse the timestamp, don't skip the scout
         }
       }
       
