@@ -332,8 +332,12 @@ async function copyToClipboard() {
       <!-- Attention Banner -->
       <div v-if="attentionItems.length > 0" class="bg-yellow-50 border border-yellow-200 rounded-card p-4 mb-6">
         <h3 class="text-lg font-semibold text-yellow-800 mb-2">Needs Attention</h3>
-        <ul class="list-disc list-inside text-yellow-700">
-          <li v-for="item in attentionItems" :key="item">{{ item }}</li>
+        <p class="text-sm text-yellow-700 mb-2">The following requirements need correction:</p>
+        <ul class="list-disc list-inside text-yellow-700 space-y-1">
+          <li v-for="item in attentionItems" :key="item.id">
+            {{ REQUIREMENT_LABELS[item.key] }}
+            <span v-if="item.message" class="text-xs text-yellow-600"> — {{ item.message }}</span>
+          </li>
         </ul>
       </div>
       
