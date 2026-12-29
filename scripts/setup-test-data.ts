@@ -3,10 +3,14 @@ import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import crypto from 'crypto'
 
-// Initialize Firebase Admin SDK
-initializeApp()
+// Initialize Firebase Admin SDK with emulator settings
+initializeApp({
+  projectId: 'eagle-coach-tracker',
+})
 
+// Configure to use emulator
 const db = getFirestore()
+db.settings({ host: 'localhost:8080', ssl: false })
 
 /**
  * Generate a random token and its hash.
@@ -137,7 +141,7 @@ async function createTestData() {
   console.log(`           "location": "Scout Office, 123 Main St",`)
   console.log(`           "attendees": [`)
   console.log(`             {"name": "John Smith", "email": "john@example.com"},`)
-  console.log(`             {"name": "Jane Doe", "email": "jane@example.com"}`}
+  console.log(`             {"name": "Jane Doe", "email": "jane@example.com"}`)
   console.log(`           ],`)
   console.log(`           "outcome": "pending"`)
   console.log(`         }`)
