@@ -8,7 +8,6 @@ import {
   updateDoc, 
   query, 
   where, 
-  writeBatch,
   serverTimestamp 
 } from 'firebase/firestore'
 import { getDb } from '../firebase'
