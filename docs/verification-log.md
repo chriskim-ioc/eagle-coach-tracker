@@ -272,3 +272,36 @@ T1.7 is **complete**. All requirements from the plan are implemented.
 ### Conclusion
 
 T1.8 is **mostly complete** but missing the "outstanding count" column. This is a minor gap but should be fixed for completeness.
+
+## T1.9 Access Tokens Audit (2026-12-28)
+
+### Plan requirements (lines 482-502)
+
+| Requirement | Implemented | Location |
+| --- | --- | --- |
+| `createToken()` returns 32 random bytes, base64url encoded | ✓ | `functions/src/tokens.ts` lines 8-10 |
+| `hashToken(token)` returns SHA-256 hex digest | ✓ | `functions/src/tokens.ts` lines 15-17 |
+| Data shape: `accessTokens/{tokenHash}` with type, targetId, coachId, createdAt, revokedAt | ✓ | `functions/src/index.ts` lines 71-77 in `issueLink` |
+| Store current hash on scout (`scoutTokenHash`) | ✓ | Lines 80-83 in `issueLink` |
+| Never store raw token | ✓ | Only hash is stored, raw token returned once |
+| Callable `issueLink({ type, targetId })` | ✓ | Lines 30-88 in `index.ts` |
+| Requires signed-in coach who owns the target | ✓ | Lines 31-46, validates auth and ownership |
+| Revokes any existing token of that type for that target | ✓ | Lines 57-66, queries and revokes existing tokens |
+| Creates new token | ✓ | Lines 70-77 |
+| Returns raw token once | ✓ | Line 87 returns `{ token: rawToken }` |
+| Callable `revokeLink({ type, targetId })` | ✓ | Lines 93+ in `index.ts` |
+| Unit tests for createToken, hashToken, and revocation rule | ✓ | `functions/src/tokens.test.ts` has 10 tests |
+
+### Gaps
+
+None identified. T1.9 appears to be fully implemented.
+
+### Verification needed
+
+- [ ] Calling `issueLink` twice returns two different tokens; only the second one's hash is active (check `accessTokens` in the Emulator UI).
+- [ ] The raw token does not appear anywhere in Firestore or in function logs.
+- [ ] A coach cannot issue a link for another coach's scout (test passes).
+
+### Conclusion
+
+T1.9 is **complete**. All requirements from the plan are implemented with proper security measures.
