@@ -332,3 +332,38 @@ None identified. T1.10 appears to be fully implemented.
 ### Conclusion
 
 T1.10 is **complete**. All requirements from the plan are implemented.
+
+## T1.11 Scout Status Function and Page Audit (2026-12-28)
+
+### Plan requirements (lines 510-535)
+
+| Requirement | Implemented | Location |
+| --- | --- | --- |
+| HTTPS callable `getScoutStatus({ token })` | ✓ | `functions/src/index.ts` lines 150-280 |
+| Hash token, look it up, reject if missing/revoked/wrong type | ✓ | Lines 165-200 |
+| Return fixed allow-list: first name, last initial, stage, stage dates, requirement labels with status and message | ✓ | Lines 240-265 |
+| Never return email, phone, DOB, parent info, address, cost, hours | ✓ | Only allow-listed fields returned |
+| Generic "Link not valid" error for any failure | ✓ | Lines 157, 187, 200, 213, 226 |
+| Basic throttling: 20 failed lookups from one IP in 10 minutes | ✓ | Lines 155-163, in-memory cache |
+| Build page `/s/:token` with header, stage timeline, checklist, needs attention box | ✓ | `web/src/views/ScoutStatusView.vue` |
+| Show "To submit documents, send them to your Eagle coach" | ✓ | Lines 170-174 |
+| `<meta name="robots" content="noindex,nofollow">` on page | ✗ | **Missing** in `web/index.html` |
+| `X-Robots-Tag: noindex, nofollow` header in `firebase.json` | ✓ | Lines 8-22 in `firebase.json` |
+| `Referrer-Policy: no-referrer` header in `firebase.json` | ✓ | Lines 8-22 in `firebase.json` |
+| Unit test asserting response contains no forbidden field names | ✗ | **Missing** |
+
+### Gaps
+
+1. **Missing `<meta name="robots">` tag**: The plan requires adding this meta tag to the page, but it's not in `web/index.html`.
+2. **Missing unit test**: The plan requires a unit test that asserts the function response contains none of the forbidden field names.
+
+### Verification needed
+
+- [ ] Open the generated link in a private browser window while signed out: the page loads with correct data.
+- [ ] Mark an item `needs_correction` with a message as the coach: refresh the scout page and the message appears in the Needs attention box. The private coach note never appears (check the network response, not just the screen).
+- [ ] Change one character of the token or revoke it: the page shows "Link not valid".
+- [ ] View page source and response headers: `noindex` is present.
+
+### Conclusion
+
+T1.11 is **mostly complete** but missing the `<meta name="robots">` tag and the unit test for forbidden fields. These are important for privacy and security.
