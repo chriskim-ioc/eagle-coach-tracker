@@ -266,7 +266,167 @@ export const getScoutStatus = onCall(async (request) => {
         },
       },
     }
-  } catch (error) {
+  } catch (_error) {
+    // Increment failure counter on any error
+    if (cacheEntry) {
+      cacheEntry.count++
+    } else {
+      failedLookupCache.set(cacheKey, { count: 1, firstAttempt: Date.now() })
+    }
+    
+    // Return generic error to avoid leaking information
+    return { error: 'Link not valid' }
+  }
+})
+
+/**
+ * Get unit status using a public token (no authentication required).
+ * Returns only safe, allow-listed fields. Never returns PII.
+ */
+export const getUnitStatus = onCall(async (request) => {
+  const { token } = request.data
+  
+  if (!token) {
+    return { error: 'Link not valid' }
+  }
+
+  // Check throttling
+  const clientIp = request.rawRequest?.ip || 'unknown'
+  const cacheKey = `${clientIp}:unit`
+  const cacheEntry = failedLookupCache.get(cacheKey)
+  
+  if (cacheEntry) {
+    const now = Date.now()
+    if (now - cacheEntry.firstAttempt < THROTTLE_WINDOW_MS && cacheEntry.count >= THROTTLE_MAX_FAILURES) {
+      return { error: 'Link not valid' }
+    }
+  }
+
+  try {
+    const db = getFirestore()
+    
+    // Hash the token and look it up
+    const tokenHash = hashToken(token)
+    const tokenDoc = await db.collection('accessTokens').doc(tokenHash).get()
+    
+    if (!tokenDoc.exists) {
+      // Increment failure counter
+      if (cacheEntry) {
+        cacheEntry.count++
+      } else {
+        failedLookupCache.set(cacheKey, { count: 1, firstAttempt: Date.now() })
+      }
+      return { error: 'Link not valid' }
+    }
+    
+    const tokenData = tokenDoc.data()
+    
+    // Validate token type and revoked status
+    if (!tokenData || tokenData.type !== 'unit' || tokenData.revokedAt) {
+      if (cacheEntry) {
+        cacheEntry.count++
+      } else {
+        failedLookupCache.set(cacheKey, { count: 1, firstAttempt: Date.now() })
+      }
+      return { error: 'Link not valid' }
+    }
+    
+    // Clear failure counter on success
+    failedLookupCache.delete(cacheKey)
+    
+    // Get the unit
+    const unitDoc = await db.collection('units').doc(tokenData.targetId).get()
+    
+    if (!unitDoc.exists) {
+      if (cacheEntry) {
+        cacheEntry.count++
+      } else {
+        failedLookupCache.set(cacheKey, { count: 1, firstAttempt: Date.now() })
+      }
+      return { error: 'Link not valid' }
+    }
+    
+    const unitData = unitDoc.data()
+    
+    if (!unitData) {
+      if (cacheEntry) {
+        cacheEntry.count++
+      } else {
+        failedLookupCache.set(cacheKey, { count: 1, firstAttempt: Date.now() })
+      }
+      return { error: 'Link not valid' }
+    }
+    
+    // Get all scouts in this unit owned by the same coach
+    const scoutsSnapshot = await db
+      .collection('scouts')
+      .where('unitId', '==', tokenData.targetId)
+      .where('coachId', '==', tokenData.coachId)
+      .get()
+    
+    const scouts = []
+    
+    // Exclude scouts in stage 'done' older than 90 days
+    const ninetyDaysAgo = new Date()
+    ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
+    
+    for (const scoutDoc of scoutsSnapshot.docs) {
+      const scoutData = scoutDoc.data()
+      
+      // Skip scouts in 'done' stage older than 90 days
+      if (scoutData.stage === 'done') {
+        const updatedAt = scoutData.updatedAt?.toDate()
+        if (updatedAt && updatedAt < ninetyDaysAgo) {
+          continue
+        }
+      }
+      
+      // Get requirements for progress calculation
+      const requirementsSnapshot = await db
+        .collection('scouts')
+        .doc(scoutDoc.id)
+        .collection('requirements')
+        .get()
+      
+      const requirements = requirementsSnapshot.docs.map(doc => {
+        const data = doc.data()
+        return {
+          status: data.status,
+          message: data.message || null,
+        }
+      })
+      
+      // Calculate progress and outstanding count
+      const completed = requirements.filter(r => r.status === 'complete').length
+      const total = requirements.length
+      const percent = total > 0 ? Math.round((completed / total) * 100) : 0
+      const outstandingCount = total - completed
+      const needsCorrection = requirements.some(r => r.status === 'needs_correction')
+      
+      // Extract name safely (first name and last initial only)
+      const firstName = scoutData.firstName || ''
+      const lastName = scoutData.lastName || ''
+      const lastInitial = lastName ? lastName[0] : ''
+      
+      scouts.push({
+        firstName,
+        lastInitial,
+        stage: scoutData.stage,
+        progress: {
+          percent,
+          outstandingCount,
+        },
+        needsCorrection,
+      })
+    }
+    
+    return {
+      unit: {
+        troopNumber: unitData.troopNumber,
+        scouts,
+      },
+    }
+  } catch (_error) {
     // Increment failure counter on any error
     if (cacheEntry) {
       cacheEntry.count++

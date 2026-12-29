@@ -1,6 +1,5 @@
 // Unit tests for getScoutStatus function privacy requirements.
 import { describe, it, expect } from 'vitest'
-import { getScoutStatus } from './index'
 
 describe('getScoutStatus privacy', () => {
   const forbiddenFields = [
