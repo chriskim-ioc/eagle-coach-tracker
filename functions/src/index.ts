@@ -465,3 +465,255 @@ export const getUnitStatus = onCall({
     return { error: 'Link not valid' }
   }
 })
+/**
+ * Get BOR form data using a public token (no authentication required).
+ * Returns scout name and current BOR data if token is valid.
+ */
+export const getBorForm = onCall({
+  cors: corsOrigins
+}, async (request) => {
+  const { token } = request.data
+  
+  if (!token) {
+    return { error: 'Link not valid' }
+  }
+
+  // Check throttling
+  const clientIp = request.rawRequest?.ip || 'unknown'
+  const cacheKey = `${clientIp}:bor`
+  const cacheEntry = failedLookupCache.get(cacheKey)
+  
+  if (cacheEntry) {
+    const now = Date.now()
+    if (now - cacheEntry.firstAttempt < THROTTLE_WINDOW_MS && cacheEntry.count >= THROTTLE_MAX_FAILURES) {
+      return { error: 'Link not valid' }
+    }
+  }
+
+  try {
+    const db = getFirestore()
+    
+    // Hash the token and look it up
+    const tokenHash = hashToken(token)
+    const tokenDoc = await db.collection('accessTokens').doc(tokenHash).get()
+    
+    if (!tokenDoc.exists) {
+      if (cacheEntry) {
+        cacheEntry.count++
+      } else {
+        failedLookupCache.set(cacheKey, { count: 1, firstAttempt: Date.now() })
+      }
+      return { error: 'Link not valid' }
+    }
+    
+    const tokenData = tokenDoc.data()
+    
+    // Validate token type and revoked status
+    if (!tokenData || tokenData.type !== 'bor' || tokenData.revokedAt) {
+      if (cacheEntry) {
+        cacheEntry.count++
+      } else {
+        failedLookupCache.set(cacheKey, { count: 1, firstAttempt: Date.now() })
+      }
+      return { error: 'Link not valid' }
+    }
+    
+    // Clear failure counter on success
+    failedLookupCache.delete(cacheKey)
+    
+    // Get the scout
+    const scoutDoc = await db.collection('scouts').doc(tokenData.targetId).get()
+    
+    if (!scoutDoc.exists) {
+      if (cacheEntry) {
+        cacheEntry.count++
+      } else {
+        failedLookupCache.set(cacheKey, { count: 1, firstAttempt: Date.now() })
+      }
+      return { error: 'Link not valid' }
+    }
+    
+    const scoutData = scoutDoc.data()
+    
+    if (!scoutData) {
+      return { error: 'Scout not found' }
+    }
+    
+    // Get BOR data
+    const borDoc = await db.collection('scouts').doc(tokenData.targetId).collection('bor').doc('current').get()
+    
+    const borData = borDoc.exists ? borDoc.data() : null
+    
+    return {
+      scout: {
+        firstName: scoutData.firstName,
+        lastInitial: scoutData.lastName.charAt(0),
+      },
+      bor: borData ? {
+        date: borData.date,
+        time: borData.time,
+        location: borData.location,
+        attendees: borData.attendees,
+        outcome: borData.outcome,
+      } : null,
+    }
+  } catch (_error) {
+    // Increment failure counter on any error
+    if (cacheEntry) {
+      cacheEntry.count++
+    } else {
+      failedLookupCache.set(cacheKey, { count: 1, firstAttempt: Date.now() })
+    }
+    
+    // Return generic error to avoid leaking information
+    return { error: 'Link not valid' }
+  }
+})
+
+/**
+ * Submit BOR data using a public token.
+ * Validates data, writes BOR record, and updates scout stage if appropriate.
+ */
+export const submitBor = onCall({
+  cors: corsOrigins
+}, async (request) => {
+  const { token, data } = request.data
+  
+  if (!token || !data) {
+    return { error: 'Missing required fields' }
+  }
+
+  // Check throttling
+  const clientIp = request.rawRequest?.ip || 'unknown'
+  const cacheKey = `${clientIp}:bor-submit`
+  const cacheEntry = failedLookupCache.get(cacheKey)
+  
+  if (cacheEntry) {
+    const now = Date.now()
+    if (now - cacheEntry.firstAttempt < THROTTLE_WINDOW_MS && cacheEntry.count >= THROTTLE_MAX_FAILURES) {
+      return { error: 'Link not valid' }
+    }
+  }
+
+  try {
+    const db = getFirestore()
+    
+    // Hash the token and look it up
+    const tokenHash = hashToken(token)
+    const tokenDoc = await db.collection('accessTokens').doc(tokenHash).get()
+    
+    if (!tokenDoc.exists) {
+      if (cacheEntry) {
+        cacheEntry.count++
+      } else {
+        failedLookupCache.set(cacheKey, { count: 1, firstAttempt: Date.now() })
+      }
+      return { error: 'Link not valid' }
+    }
+    
+    const tokenData = tokenDoc.data()
+    
+    // Validate token type and revoked status
+    if (!tokenData || tokenData.type !== 'bor' || tokenData.revokedAt) {
+      if (cacheEntry) {
+        cacheEntry.count++
+      } else {
+        failedLookupCache.set(cacheKey, { count: 1, firstAttempt: Date.now() })
+      }
+      return { error: 'Link not valid' }
+    }
+    
+    // Check submission cap (10 per token per day)
+    const today = new Date().toISOString().split('T')[0]
+    const submissionsRef = db.collection('borSubmissions')
+      .where('tokenHash', '==', tokenHash)
+      .where('date', '==', today)
+    
+    const submissionsSnapshot = await submissionsRef.get()
+    if (submissionsSnapshot.size >= 10) {
+      return { error: 'Submission limit reached for today' }
+    }
+    
+    // Get the scout
+    const scoutDoc = await db.collection('scouts').doc(tokenData.targetId).get()
+    
+    if (!scoutDoc.exists) {
+      if (cacheEntry) {
+        cacheEntry.count++
+      } else {
+        failedLookupCache.set(cacheKey, { count: 1, firstAttempt: Date.now() })
+      }
+      return { error: 'Link not valid' }
+    }
+    
+    const scoutData = scoutDoc.data()
+    
+    if (!scoutData) {
+      return { error: 'Scout not found' }
+    }
+    
+    // Validate scout stage
+    if (scoutData.stage !== 'council_approved' && scoutData.stage !== 'bor_scheduled') {
+      return { error: 'Scout is not ready for Board of Review' }
+    }
+    
+    // Check if outcome is already decided
+    const borDoc = await db.collection('scouts').doc(tokenData.targetId).collection('bor').doc('current').get()
+    if (borDoc.exists && borDoc.data()?.outcome !== 'pending') {
+      return { error: 'BOR outcome already decided' }
+    }
+    
+    // Validate BOR data
+    const { validateBorData } = await import('./shared/bor.js')
+    const validatedData = validateBorData(data)
+    
+    // Clear failure counter on success
+    failedLookupCache.delete(cacheKey)
+    
+    // Write BOR record
+    const borRef = db.collection('scouts').doc(tokenData.targetId).collection('bor').doc('current')
+    await borRef.set({
+      ...validatedData,
+      submittedAt: FieldValue.serverTimestamp(),
+      submittedVia: 'link',
+    })
+    
+    // Write activity entry
+    await db.collection('scouts').doc(tokenData.targetId).collection('activity').add({
+      action: 'bor_submitted',
+      timestamp: FieldValue.serverTimestamp(),
+      details: { submittedVia: 'link' },
+    })
+    
+    // Update scout stage if moving from council_approved to bor_scheduled
+    if (scoutData.stage === 'council_approved') {
+      await scoutDoc.ref.update({
+        stage: 'bor_scheduled',
+        stageDates: {
+          ...scoutData.stageDates,
+          borScheduled: today,
+        },
+        updatedAt: FieldValue.serverTimestamp(),
+      })
+    }
+    
+    // Record submission for cap tracking
+    await db.collection('borSubmissions').add({
+      tokenHash,
+      date: today,
+      timestamp: FieldValue.serverTimestamp(),
+    })
+    
+    return { success: true }
+  } catch (_error) {
+    // Increment failure counter on any error
+    if (cacheEntry) {
+      cacheEntry.count++
+    } else {
+      failedLookupCache.set(cacheKey, { count: 1, firstAttempt: Date.now() })
+    }
+    
+    // Return generic error to avoid leaking information
+    return { error: 'Submission failed' }
+  }
+})
