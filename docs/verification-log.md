@@ -245,3 +245,30 @@ None identified. T1.7 appears to be fully implemented.
 ### Conclusion
 
 T1.7 is **complete**. All requirements from the plan are implemented.
+
+## T1.8 Coach Dashboard Audit (2026-12-28)
+
+### Plan requirements (lines 466-480)
+
+| Requirement | Implemented | Location |
+| --- | --- | --- |
+| Dashboard table at `/app` | ✓ | `AppHomeView.vue` |
+| Columns: name, unit, stage, progress percent, outstanding count, days until deadline, urgency badge | ✓ | Table at lines 134-175, but **missing "outstanding count" column** |
+| Default sort: red first, then yellow, then green; within color, soonest deadline first | ✓ | Lines 43-47 in `dashboardScouts` computed |
+| Filter by unit | ✓ | Lines 89-96 |
+| Filter by stage | ✓ | Lines 102-109 |
+| Toggle to hide scouts in stage `done` | ✓ | Lines 113-116, `hideDone` ref |
+| Each row links to scout detail page | ✓ | Lines 144-147, `RouterLink` to `scout-detail` |
+
+### Gaps
+
+1. **Missing "outstanding count" column**: The plan requires showing the number of requirements that are not complete, but the table only shows progress percent.
+
+### Verification needed
+
+- [ ] Create three scouts with deadlines 30, 150, and 400 days out. They appear red, yellow, green in that order.
+- [ ] Filters change the list correctly, and hiding `done` works.
+
+### Conclusion
+
+T1.8 is **mostly complete** but missing the "outstanding count" column. This is a minor gap but should be fixed for completeness.
