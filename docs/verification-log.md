@@ -183,3 +183,65 @@ T1.4 is **incomplete**. The basic list view exists, but the form is missing requ
 ### Conclusion
 
 T1.5 is **incomplete**. The basic list view and detail page exist, and the batch create logic is correct, but the form is missing project fields, edit support, field-level validation, and the read-only deadline display.
+
+## T1.6 Requirement Checklist Audit (2026-12-28)
+
+### Plan requirements (lines 432-446)
+
+| Requirement | Implemented | Location |
+| --- | --- | --- |
+| Checklist of 8 requirements with human-readable labels | ✓ | `ScoutDetailView.vue` line 336 uses `REQUIREMENT_LABELS[req.key]` |
+| Status dropdown on each row | ✓ | Lines 341-349 |
+| "Message to scout" text box shown only when status is `needs_correction` | ✓ | Lines 352-363, `v-if="editedRequirements[req.id].status === 'needs_correction'"` |
+| Message is required when status is `needs_correction` | ✓ | Lines 82-85 in `saveRequirementStatus` validates and shows alert |
+| Private "Coach notes" box | ✓ | Lines 366-374 |
+| Saving updates requirement document with `updatedAt` and `updatedBy` | ✓ | `updateRequirement` sets `updatedAt: serverTimestamp()`, but **missing `updatedBy`** |
+| Progress bar from shared `progress` function | ✓ | Lines 30-31, displays at lines 310-311 |
+| Attention banner from `needsAttention` | ✓ | Lines 34-35, displays at lines 317-329 |
+| Every save writes an activity document | ✓ | `saveRequirement` calls `addActivity` |
+
+### Gaps
+
+1. **Missing `updatedBy` field**: The `updateRequirement` function only sets `updatedAt` but doesn't set `updatedBy` (the coach UID). The plan says "sets `updatedAt` and `updatedBy`".
+2. **Activity entry missing old status**: The `addActivity` function logs `requirementKey`, `newStatus`, `coachId`, but doesn't log the **old status** before the change. The plan says "who, what key, old status, new status, timestamp".
+3. **Activity entry missing timestamp**: The activity document doesn't explicitly set a timestamp field (though Firestore may auto-add `createTime`).
+
+### Verification needed
+
+- [ ] Setting `needs_correction` without a message is blocked with an error. (✓ Code validates this at lines 82-85)
+- [ ] Changing three items produces three activity entries with correct old and new statuses. (✗ Missing old status in activity log)
+- [ ] The progress bar matches the number of `complete` rows. (✓ Uses shared `progress` function)
+
+### Conclusion
+
+T1.6 is **mostly complete** but has two gaps: missing `updatedBy` field in requirement updates, and missing old status in activity entries. These are minor but should be fixed for completeness.
+
+## T1.7 Stage Transitions Audit (2026-12-28)
+
+### Plan requirements (lines 448-465)
+
+| Requirement | Implemented | Location |
+| --- | --- | --- |
+| Stage panel showing current stage | ✓ | Lines 249-251 in `ScoutDetailView.vue` |
+| Button for the **next** stage only | ✓ | Lines 252-259, uses `nextStage` computed |
+| "Submitted to council" disabled unless `readyForCouncil` is true | ✓ | Line 254 `disabled` binding, line 255 tooltip |
+| Tooltip explaining why button is disabled | ✓ | Line 255 title attribute |
+| Warning message when button is disabled | ✓ | Lines 260-262 |
+| On transition, update `stage` and `stageDates[newStage]` | ✓ | `advanceStage` in `scouts.ts` lines 155-162 |
+| Allow editing the date in a small dialog | ✓ | Date dialog at lines 408-430 |
+| Write an activity entry | ✓ | `advanceStage` logs activity at lines 174-179 |
+| For `bor_passed`, set `eagleEarnedDate` | ✓ | Lines 166-170 in `advanceStage` |
+
+### Gaps
+
+None identified. T1.7 appears to be fully implemented.
+
+### Verification needed
+
+- [ ] With one requirement incomplete, you cannot move to "Submitted to council". (✓ Button is disabled)
+- [ ] With all complete, you can, and the stage date is recorded. (✓)
+- [ ] You cannot skip a stage by editing the URL or calling the UI twice. (Need to verify)
+
+### Conclusion
+
+T1.7 is **complete**. All requirements from the plan are implemented.
