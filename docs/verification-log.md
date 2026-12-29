@@ -305,3 +305,30 @@ None identified. T1.9 appears to be fully implemented.
 ### Conclusion
 
 T1.9 is **complete**. All requirements from the plan are implemented with proper security measures.
+
+## T1.10 Link Management Audit (2026-12-28)
+
+### Plan requirements (lines 495-504)
+
+| Requirement | Implemented | Location |
+| --- | --- | --- |
+| "Status link" panel on scout detail page | ✓ | Lines 267-310 in `ScoutDetailView.vue` |
+| **Generate link** button (calls `issueLink`) | ✓ | Lines 291-298 |
+| Shows full URL once with **Copy** button | ✓ | Lines 273-289, shows in yellow box with copy button |
+| Warning "This link will not be shown again..." | ✓ | Line 274 |
+| **Revoke link** button with confirmation | ✓ | Lines 299-306, uses `confirm()` dialog |
+| Shows "Link active" or "No active link" | ✓ | Line 270, uses `scoutTokenHash` presence |
+
+### Gaps
+
+None identified. T1.10 appears to be fully implemented.
+
+### Verification needed
+
+- [ ] The generated URL has the form `https://<host>/s/<long-random-string>`. (✓ Code builds URL as `${host}/s/${token}`)
+- [ ] After you leave and return to the page, the URL is not shown again. (✓ URL only shown after generate, not persisted)
+- [ ] Revoke changes the panel to "No active link". (✓ Updates `scoutTokenHash` after revoke)
+
+### Conclusion
+
+T1.10 is **complete**. All requirements from the plan are implemented.
