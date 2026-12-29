@@ -11,20 +11,32 @@ initializeApp()
 
 setGlobalOptions({ region: 'us-central1', maxInstances: 10 })
 
+// CORS configuration for development
+const corsOrigins = [
+  'http://localhost:5173', // Vite dev server
+  'http://localhost:3000', // Alternative dev port
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:3000'
+]
+
 // Simple in-memory throttling: track failed lookups by IP
 const failedLookupCache = new Map<string, { count: number; firstAttempt: number }>()
 const THROTTLE_WINDOW_MS = 10 * 60 * 1000 // 10 minutes
 const THROTTLE_MAX_FAILURES = 20
 
 /** Returns a hello-world payload used to confirm the emulator and function wiring work. */
-export const ping = onCall(() => ({ ok: true, time: new Date().toISOString() }))
+export const ping = onCall({
+  cors: corsOrigins
+}, () => ({ ok: true, time: new Date().toISOString() }))
 
 /**
  * Issue a new access link token for a scout, unit, or BOR.
  * Revokes any existing token of that type for the target.
  * Returns the raw token once (never stored in Firestore).
  */
-export const issueLink = onCall(async (request) => {
+export const issueLink = onCall({
+  cors: corsOrigins
+}, async (request) => {
   if (!request.auth) {
     throw new Error('Authentication required')
   }
@@ -100,7 +112,9 @@ export const issueLink = onCall(async (request) => {
  * Revoke an access link token.
  * Sets revokedAt timestamp on the token record.
  */
-export const revokeLink = onCall(async (request) => {
+export const revokeLink = onCall({
+  cors: corsOrigins
+}, async (request) => {
   if (!request.auth) {
     throw new Error('Authentication required')
   }
@@ -156,7 +170,9 @@ export const revokeLink = onCall(async (request) => {
  * Get scout status using a public token (no authentication required).
  * Returns only safe, allow-listed fields. Never returns PII.
  */
-export const getScoutStatus = onCall(async (request) => {
+export const getScoutStatus = onCall({
+  cors: corsOrigins
+}, async (request) => {
   const { token } = request.data
   
   if (!token) {
@@ -288,7 +304,9 @@ export const getScoutStatus = onCall(async (request) => {
  * Get unit status using a public token (no authentication required).
  * Returns only safe, allow-listed fields. Never returns PII.
  */
-export const getUnitStatus = onCall(async (request) => {
+export const getUnitStatus = onCall({
+  cors: corsOrigins
+}, async (request) => {
   const { token } = request.data
   
   if (!token) {
