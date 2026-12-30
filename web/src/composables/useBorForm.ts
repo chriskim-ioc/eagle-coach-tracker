@@ -6,10 +6,16 @@ import type { BorData, BorAttendee } from '../lib/api/public'
 export function useBorForm(token: string) {
   const loading = ref(false)
   const error = ref<string | null>(null)
-  const scoutInfo = ref<{ firstName: string; lastInitial: string } | null>(null)
+  const scoutInfo = ref<{ firstName: string; lastInitial: string; stage: string } | null>(null)
   const borData = ref<BorData | null>(null)
   const submitSuccess = ref(false)
   const submitError = ref<string | null>(null)
+  
+  /** Check if scout is ready for BOR (council_approved or bor_scheduled stage). */
+  const isScoutReady = computed(() => {
+    if (!scoutInfo.value) return false
+    return scoutInfo.value.stage === 'council_approved' || scoutInfo.value.stage === 'bor_scheduled'
+  })
 
   // Form fields
   const date = ref('')
@@ -184,5 +190,6 @@ export function useBorForm(token: string) {
     validateForm,
     submitForm,
     resetForm,
+    isScoutReady,
   }
 }

@@ -6,9 +6,11 @@ import { useScouts } from '@/composables/useScouts'
 import { useAuthStore } from '@/stores/auth'
 import { getScout } from '@/lib/api/scouts'
 import { getFunctions, httpsCallable } from 'firebase/functions'
-import type { Scout } from '@shared/types'
-import { REQUIREMENT_LABELS, REQUIREMENT_STATUSES } from '@shared/constants'
+import type { Scout, Requirement } from '@shared/types'
+import { REQUIREMENT_LABELS, REQUIREMENT_STATUSES, STAGE_LABELS } from '@shared/constants'
 import { progress, needsAttention, getNextStage, readyForCouncil } from '@shared/logic'
+import BorLinkPanel from '@/components/scouts/BorLinkPanel.vue'
+import BorDataPanel from '@/components/scouts/BorDataPanel.vue'
 
 const route = useRoute()
 const { requirements, isLoading, errorMessage, loadRequirements, saveRequirement, changeStage } = useScouts()
@@ -42,6 +44,16 @@ const nextStage = computed(() => {
 
 const isReady = computed(() => {
   return readyForCouncil(requirements.value)
+})
+
+const isEagleScout = computed(() => {
+  if (!scout.value) return false
+  return scout.value.stage === 'bor_passed' || scout.value.stage === 'done'
+})
+
+const eagleEarnedDate = computed(() => {
+  if (!scout.value) return null
+  return scout.value.stageDates?.bor_passed || null
 })
 
 onMounted(async () => {
@@ -218,6 +230,21 @@ async function copyToClipboard() {
     alert('Failed to copy link')
   }
 }
+
+async function handleLinkUpdated() {
+  // Reload scout to get updated token hash
+  const updatedScout = await getScout(scout.value!.id)
+  scout.value = updatedScout
+}
+
+async function handleOutcomeUpdated() {
+  // Reload scout to get updated stage
+  const updatedScout = await getScout(scout.value!.id)
+  scout.value = updatedScout
+  
+  // Reload requirements
+  await loadRequirements(scout.value!.id)
+}
 </script>
 
 <template>
@@ -233,11 +260,24 @@ async function copyToClipboard() {
         
         <div class="space-y-2">
           <p><strong>Unit:</strong> {{ scout.unitId }}</p>
-          <p><strong>Stage:</strong> {{ scout.stage.replace('_', ' ') }}</p>
+          <p><strong>Stage:</strong> {{ STAGE_LABELS[scout.stage] }}</p>
           <p><strong>Eagle Deadline:</strong> {{ scout.eagleDeadline }}</p>
           <p v-if="scout.email"><strong>Email:</strong> {{ scout.email }}</p>
           <p v-if="scout.parentName"><strong>Parent:</strong> {{ scout.parentName }}</p>
           <p v-if="scout.parentEmail"><strong>Parent Email:</strong> {{ scout.parentEmail }}</p>
+        </div>
+        
+        <!-- Eagle Scout Status -->
+        <div v-if="isEagleScout" class="mt-4 p-4 bg-green-50 border border-green-200 rounded-lg">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl">🦅</span>
+            <div>
+              <h4 class="text-lg font-semibold text-green-800">Eagle Scout Rank Earned!</h4>
+              <p class="text-green-700">
+                BOR passed on <strong>{{ eagleEarnedDate }}</strong>
+              </p>
+            </div>
+          </div>
         </div>
       </div>
       
@@ -311,6 +351,12 @@ async function copyToClipboard() {
           </p>
         </div>
       </div>
+      
+      <!-- BOR Link Panel -->
+      <BorLinkPanel :scout="scout" @link-updated="handleLinkUpdated" />
+      
+      <!-- BOR Data Panel -->
+      <BorDataPanel :scout-id="scout.id" :current-stage="scout.stage" @outcome-updated="handleOutcomeUpdated" />
       
       <!-- Progress Bar -->
       <div class="bg-white rounded-card shadow p-6 mb-6">

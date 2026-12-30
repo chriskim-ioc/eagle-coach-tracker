@@ -89,6 +89,7 @@ export interface Scout {
   project?: Project
   bor?: Bor
   scoutTokenHash: string
+  borTokenHash?: string
   createdAt?: string
   updatedAt?: string
 }

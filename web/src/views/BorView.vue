@@ -1,6 +1,6 @@
 // BOR entry page for advancement chair to submit Board of Review details.
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useBorForm } from '../composables/useBorForm'
 
@@ -25,16 +25,10 @@ const {
   removeAttendee,
   submitForm,
   resetForm,
+  isScoutReady,
 } = useBorForm(token)
 
 const showSuccessMessage = ref(false)
-
-// Check if scout is ready for BOR (council_approved or bor_scheduled stage)
-const isScoutReady = computed(() => {
-  // If we have scout info and no error, assume they're ready
-  // The Cloud Function will validate the stage
-  return scoutInfo.value !== null && !error.value
-})
 
 // Load form on mount
 onMounted(() => {

@@ -100,6 +100,14 @@ export const issueLink = onCall({
     batch.update(db.collection('scouts').doc(targetId), {
       scoutTokenHash: tokenHash,
     })
+  } else if (type === 'unit') {
+    batch.update(db.collection('units').doc(targetId), {
+      leaderTokenHash: tokenHash,
+    })
+  } else if (type === 'bor') {
+    batch.update(db.collection('scouts').doc(targetId), {
+      borTokenHash: tokenHash,
+    })
   }
 
   await batch.commit()
@@ -158,6 +166,10 @@ export const revokeLink = onCall({
   if (type === 'scout') {
     batch.update(db.collection('scouts').doc(targetId), {
       scoutTokenHash: '',
+    })
+  } else if (type === 'bor') {
+    batch.update(db.collection('scouts').doc(targetId), {
+      borTokenHash: '',
     })
   }
 
@@ -548,6 +560,7 @@ export const getBorForm = onCall({
       scout: {
         firstName: scoutData.firstName,
         lastInitial: scoutData.lastName.charAt(0),
+        stage: scoutData.stage,
       },
       bor: borData ? {
         date: borData.date,
@@ -691,7 +704,7 @@ export const submitBor = onCall({
         stage: 'bor_scheduled',
         stageDates: {
           ...scoutData.stageDates,
-          borScheduled: today,
+          bor_scheduled: today,
         },
         updatedAt: FieldValue.serverTimestamp(),
       })

@@ -72,7 +72,7 @@ export function validateBorData(data: unknown): BorData {
   })
   
   // Validate date is today or later
-  const today = new Date().toISOString().split('T')[0]
+  const today = new Date().toISOString().split('T')[0] ?? new Date().toISOString()
   if (validated.date < today) {
     throw new Error('BOR date must be today or later')
   }

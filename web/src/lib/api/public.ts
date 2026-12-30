@@ -37,6 +37,7 @@ interface BorFormResponse {
   scout: {
     firstName: string
     lastInitial: string
+    stage: string
   }
   bor: BorData | null
 }
