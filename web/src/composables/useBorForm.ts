@@ -26,14 +26,19 @@ export function useBorForm(token: string) {
     loading.value = true
     error.value = null
     
+    console.log('Loading BOR form with token:', token)
+    
     try {
       const response = await getBorForm(token)
+      console.log('getBorForm response:', response)
       
       if ('error' in response) {
+        console.log('Response has error:', response.error)
         error.value = response.error
         return
       }
       
+      console.log('Response is valid, scout info:', response.scout)
       scoutInfo.value = response.scout
       
       // If BOR data exists, pre-fill form

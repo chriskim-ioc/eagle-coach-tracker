@@ -1,9 +1,11 @@
 // BOR entry page for advancement chair to submit Board of Review details.
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { useBorForm } from '../composables/useBorForm'
 
-const props = defineProps<{ token: string }>()
+const route = useRoute()
+const token = route.params.token as string
 
 const {
   loading,
@@ -23,7 +25,7 @@ const {
   removeAttendee,
   submitForm,
   resetForm,
-} = useBorForm(props.token)
+} = useBorForm(token)
 
 const showSuccessMessage = ref(false)
 
@@ -36,6 +38,7 @@ const isScoutReady = computed(() => {
 
 // Load form on mount
 onMounted(() => {
+  console.log('BOR page loaded with token:', token)
   loadForm()
 })
 
