@@ -620,7 +620,51 @@ eagle-coach-tracker/
 - [ ] Attendee emails never appear in the response.
 - [ ] A full run through every stage displays correctly on the timeline.
 
-**Phase 2 exit check:** run a complete scout from `collecting_documents` to `done` using the three link types, and confirm every public response is free of forbidden fields.
+### T2.7 Site navigation
+
+**Goal:** every coach screen can be reached from visible navigation (no typing URLs), the public link pages stay deliberately isolated, and sign-in redirects behave safely. This task comes last in Phase 2 because it needs the unit, BOR, and scout screens to exist.
+
+**Navigation map:**
+
+| Area | Who | Navigation |
+| --- | --- | --- |
+| Coach app (`/app/**`) | Signed-in coaches | An app shell with a top bar: **Dashboard**, **Scouts**, **Units**, the coach’s name, and **Sign out**. On phones, a bottom tab bar replaces the top links. Detail pages show a breadcrumb trail. |
+| Scout status page (`/s/:token`) | Scout and parent | A bare header with the app name only. **No links to any other page.** |
+| Unit status page (`/u/:token`) | Unit leader | Same bare header. No links to scout detail. |
+| BOR page (`/b/:token`) | Advancement chair | Same bare header. No links elsewhere. |
+| Home (`/`) | Everyone | Signed out: app name, one sentence of description, and a **Sign in** button. Signed-in coach: redirect to `/app`. |
+| Not found and Not authorized | Everyone | A short message and one button back: **Back to dashboard** for a signed-in coach, otherwise **Back to home**. |
+
+**Why the public pages have no links:** a link page that points to the coach app or to other pages invites guessing and gives away that more data exists. Keep them single-purpose.
+
+**Steps:**
+
+1. **Route structure.** Move the existing coach routes under one parent route with the path `/app`, the component `AppShell`, and `meta: { requiresCoach: true }`. Children: Dashboard at the empty path (route name `dashboard`), `scouts` (`scouts`), `scouts/:id` (`scout-detail`), and `units` (`units`). Do not change any existing URL. Give every route a `meta.title`.
+2. **One list of menu items.** Create `web/src/router/navigation.ts` exporting `navItems`, an array of `{ label, routeName, adminOnly? }` for Dashboard, Scouts, and Units. The top bar and the bottom tab bar both read this list, so a menu item is added in one place. (T5.1 will add an “Admin” item with `adminOnly: true`.) Write a helper `visibleNavItems(items, isAdmin)` that hides admin-only items from non-admins, and test it.
+3. **App shell.** Create `components/layout/AppShell.vue` (top bar, main area with `<RouterView />`, bottom tab bar), `NavLinks.vue`, `UserMenu.vue` (name and Sign out), and `BottomTabBar.vue` (shown below the `md` breakpoint only, with bottom padding added to the main area so it never covers content). Use `RouterLink` with an active-class prop to highlight the current section. Dashboard uses the exact-active class, because `/app` is the start of every other coach path. Wrap each menu in `<nav aria-label="...">`, make every tap target at least 44 pixels tall, and keep a visible focus ring.
+4. **Page titles.** Add a `router.afterEach` hook that sets `document.title` to the route’s `meta.title` followed by “ - Eagle Coach Tracker”. Public pages use one generic title (“Eagle progress”) and **never** include a scout’s name, because titles appear in browser history and on shared screens.
+5. **Breadcrumbs.** Create `components/layout/BreadcrumbTrail.vue` taking `items: { label: string; to?: RouteLocationRaw }[]`. Use it on the scout detail page (“Scouts” then the scout’s name). The last item is plain text, not a link.
+6. **Safe redirects.** Create `web/src/lib/safeRedirect.ts` exporting `safeRedirect(value: unknown): string`. It returns the value only if it is a string that equals `/app` or starts with `/app/`, contains no `..`, no `//`, and no `:`; otherwise it returns `/app`. In the `requireCoach` guard, send a signed-out visitor to Home with `query: { redirect: to.fullPath }`. After sign-in, go to `safeRedirect(route.query.redirect)`. A signed-in coach who opens Home goes straight to `/app`.
+7. **Public shell.** Create `components/layout/PublicShell.vue`: a header showing the app name as plain text (not a link), a content slot, and a small footer. Use it in `ScoutStatusView`, `UnitStatusView`, `BorView`, and their “Link not valid” screens. It contains no `RouterLink` and no `<a>` element. (A Privacy link is added to the footer in T5.3.)
+8. **Not found and not authorized.** Update `NotFoundView` and `NotAuthorizedView` with the buttons in the map above. They read the auth store to choose the label and destination.
+9. **Tests.**
+   - `safeRedirect`: `/app` and `/app/scouts/abc` pass through. `undefined`, `https://example.com`, `//example.com`, `/app/../x`, `/application`, and `/s/sometoken` all return `/app`.
+   - Every `routeName` in `navItems` resolves with `router.resolve` without error.
+   - `visibleNavItems`: a coach does not see an admin-only item and an admin does.
+   - `NavLinks`: the link for the current route has the active classes and the others do not.
+   - `PublicShell`: the rendered output contains no `<a>` elements.
+
+**Verify:**
+
+- [ ] Signed in as a coach, you can reach the dashboard, scouts list, units list, a scout’s detail page, and get back, using only on-screen navigation.
+- [ ] The current section is highlighted. At phone width the bottom tab bar replaces the top links and does not hide any page content.
+- [ ] Opening `/app/scouts` while signed out sends you to Home, and after signing in you land on `/app/scouts`.
+- [ ] Visiting `/?redirect=https://example.com` and signing in lands on `/app`, not on example.com.
+- [ ] Opening a scout, unit, and BOR link in a private window shows no links and no navigation bar. View the page source and confirm there is no mention of `/app`.
+- [ ] Tab titles show the section name in the coach app, and the generic title with no scout name on public pages.
+- [ ] With the keyboard only, Tab moves through the navigation in order and each item shows a visible focus ring.
+
+**Phase 2 exit check:** run a complete scout from `collecting_documents` to `done` using the three link types, and confirm every public response is free of forbidden fields. Then reach every coach screen using only the on-screen navigation, without typing a URL.
 
 ## Phase 3: PDF generation
 
@@ -887,7 +931,7 @@ Keep this in `docs/verification-log.md` and add one row per task.
 | 0 Setup | T0.1 to T0.7 | Empty Vue app runs locally with emulators; a test function responds; the base UI kit renders at /dev/ui |
 | 1A Coach side | T1.1 to T1.5 | Sign in, add units and scouts, security rules tested |
 | 1B Review and links | T1.6 to T1.11 | Review checklist, stage changes, dashboard, secret scout status page |
-| 2 Unit and BOR | T2.1 to T2.6 | Unit page, BOR entry by advancement chair, full stage timeline |
+| 2 Unit and BOR | T2.1 to T2.7 | Unit page, BOR entry by advancement chair, full stage timeline, site navigation |
 | 3 PDFs | T3.1 to T3.5 | Filled council forms ready to print |
 | 4 Files and email | T4.1 to T4.4 | Documents stored in the app, automatic emails, optional scout uploads |
 | 5 Sharing and hardening | T5.1 to T5.6 | Safe for other volunteers; backups, privacy, staging and production |

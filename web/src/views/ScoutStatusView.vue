@@ -3,6 +3,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { getFunctions, httpsCallable } from 'firebase/functions'
+import PublicShell from '@/components/layout/PublicShell.vue'
 
 interface ScoutStatus {
   firstName: string
@@ -80,21 +81,22 @@ function getStageLabel(stage: string): string {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gray-50 py-8 px-4">
-    <div class="max-w-4xl mx-auto">
-      <!-- Loading State -->
-      <div v-if="isLoading" class="text-center py-12">
-        <p class="text-gray-600">Loading...</p>
-      </div>
-      
-      <!-- Error State -->
-      <div v-else-if="errorMessage" class="bg-white rounded-card shadow p-8 text-center">
-        <h1 class="text-2xl font-bold text-red-600 mb-4">Link Not Valid</h1>
-        <p class="text-gray-700">This link is invalid or has been revoked. Please contact your Eagle coach for a new link.</p>
-      </div>
-      
-      <!-- Status Content -->
-      <div v-else-if="status" class="space-y-6">
+  <PublicShell>
+    <div class="py-8 px-4">
+      <div class="max-w-4xl mx-auto">
+        <!-- Loading State -->
+        <div v-if="isLoading" class="text-center py-12">
+          <p class="text-gray-600">Loading...</p>
+        </div>
+        
+        <!-- Error State -->
+        <div v-else-if="errorMessage" class="bg-white rounded-card shadow p-8 text-center">
+          <h1 class="text-2xl font-bold text-red-600 mb-4">Link Not Valid</h1>
+          <p class="text-gray-700">This link is invalid or has been revoked. Please contact your Eagle coach for a new link.</p>
+        </div>
+        
+        <!-- Status Content -->
+        <div v-else-if="status" class="space-y-6">
         <!-- Header -->
         <div class="bg-white rounded-card shadow p-6">
           <h1 class="text-3xl font-bold text-brand-600 mb-2">
@@ -168,6 +170,7 @@ function getStageLabel(stage: string): string {
           </p>
         </div>
       </div>
+      </div>
     </div>
-  </div>
+  </PublicShell>
 </template>

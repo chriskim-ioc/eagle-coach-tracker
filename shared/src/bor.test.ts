@@ -122,7 +122,7 @@ describe('BOR Data Validation', () => {
   describe('validateBorData', () => {
     it('validates correct data and checks for HTML', () => {
       const validData = {
-        date: '2026-12-30',
+        date: '2027-01-15',
         time: '14:00',
         location: 'Scout Office',
         attendees: [

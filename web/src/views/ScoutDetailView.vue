@@ -6,18 +6,19 @@ import { useScouts } from '@/composables/useScouts'
 import { useAuthStore } from '@/stores/auth'
 import { getScout } from '@/lib/api/scouts'
 import { getFunctions, httpsCallable } from 'firebase/functions'
-import type { Scout, Requirement } from '@shared/types'
-import { REQUIREMENT_LABELS, REQUIREMENT_STATUSES, STAGE_LABELS } from '@shared/constants'
-import { progress, needsAttention, getNextStage, readyForCouncil } from '@shared/logic'
+import type { Scout } from '@shared/types'
+import { STAGE_LABELS } from '@shared/constants'
+import { progress, getNextStage, readyForCouncil } from '@shared/logic'
 import BorLinkPanel from '@/components/scouts/BorLinkPanel.vue'
 import BorDataPanel from '@/components/scouts/BorDataPanel.vue'
+import RequirementsTable from '@/components/scouts/RequirementsTable.vue'
+import PdfGenerationPanel from '@/components/scouts/PdfGenerationPanel.vue'
 
 const route = useRoute()
-const { requirements, isLoading, errorMessage, loadRequirements, saveRequirement, changeStage } = useScouts()
+const { requirements, isLoading, errorMessage, loadRequirements, changeStage } = useScouts()
 const authStore = useAuthStore()
 
 const scout = ref<Scout | null>(null)
-const editedRequirements = ref<Record<string, { status: string; message: string; notes: string }>>({})
 const showDateDialog = ref(false)
 const selectedStageDate = ref('')
 const pendingStage = ref('')
@@ -31,10 +32,6 @@ const isRevokingLink = ref(false)
 const progressSummary = computed(() => {
   if (requirements.value.length === 0) return { completed: 0, total: 8, percent: 0 }
   return progress(requirements.value)
-})
-
-const attentionItems = computed(() => {
-  return needsAttention(requirements.value)
 })
 
 const nextStage = computed(() => {
@@ -70,65 +67,10 @@ onMounted(async () => {
     
     // Load requirements
     await loadRequirements(scoutId)
-    
-    // Initialize edited requirements
-    requirements.value.forEach(req => {
-      editedRequirements.value[req.id] = {
-        status: req.status,
-        message: req.message || '',
-        notes: req.notes || ''
-      }
-    })
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'Failed to load scout'
   }
 })
-
-async function saveRequirementStatus(requirementId: string) {
-  if (!scout.value || !authStore.user) return
-  
-  const edited = editedRequirements.value[requirementId]
-  if (!edited) return
-  
-  // Validate: needs_correction requires a message
-  if (edited.status === 'needs_correction' && !edited.message.trim()) {
-    alert('A message to the scout is required when status is "needs correction"')
-    return
-  }
-  
-  try {
-    const updates: Partial<Requirement> = {
-      status: edited.status as 'not_submitted' | 'submitted' | 'under_review' | 'needs_correction' | 'complete',
-    }
-    
-    // Only include message if status is needs_correction and message has a value
-    if (edited.status === 'needs_correction' && edited.message) {
-      updates.message = edited.message
-    }
-    
-    // Only include notes if they have a value
-    if (edited.notes) {
-      updates.notes = edited.notes
-    }
-    
-    await saveRequirement(
-      scout.value.id,
-      requirementId,
-      updates,
-      authStore.user.uid
-    )
-    
-    // Update local state
-    const req = requirements.value.find(r => r.id === requirementId)
-    if (req) {
-      req.status = edited.status as typeof req.status
-      req.message = edited.message || undefined
-      req.notes = edited.notes || undefined
-    }
-  } catch (error) {
-    alert('Failed to save requirement: ' + (error instanceof Error ? error.message : 'Unknown error'))
-  }
-}
 
 function startStageTransition() {
   if (!nextStage.value) return
@@ -245,6 +187,13 @@ async function handleOutcomeUpdated() {
   // Reload requirements
   await loadRequirements(scout.value!.id)
 }
+
+async function handleRequirementUpdated() {
+  // Reload requirements after update
+  if (scout.value) {
+    await loadRequirements(scout.value.id)
+  }
+}
 </script>
 
 <template>
@@ -358,6 +307,13 @@ async function handleOutcomeUpdated() {
       <!-- BOR Data Panel -->
       <BorDataPanel :scout-id="scout.id" :current-stage="scout.stage" @outcome-updated="handleOutcomeUpdated" />
       
+      <!-- Requirements Table with Popup Editing -->
+      <RequirementsTable
+        :scout-id="scout.id"
+        :requirements="requirements"
+        @requirement-updated="handleRequirementUpdated"
+      />
+      
       <!-- Progress Bar -->
       <div class="bg-white rounded-card shadow p-6 mb-6">
         <h3 class="text-xl font-semibold mb-4">Progress</h3>
@@ -376,75 +332,7 @@ async function handleOutcomeUpdated() {
       </div>
       
       <!-- Attention Banner -->
-      <div v-if="attentionItems.length > 0" class="bg-yellow-50 border border-yellow-200 rounded-card p-4 mb-6">
-        <h3 class="text-lg font-semibold text-yellow-800 mb-2">Needs Attention</h3>
-        <p class="text-sm text-yellow-700 mb-2">The following requirements need correction:</p>
-        <ul class="list-disc list-inside text-yellow-700 space-y-1">
-          <li v-for="item in attentionItems" :key="item.id">
-            {{ REQUIREMENT_LABELS[item.key] }}
-            <span v-if="item.message" class="text-xs text-yellow-600"> — {{ item.message }}</span>
-          </li>
-        </ul>
-      </div>
-      
-      <!-- Requirements Checklist -->
-      <div class="bg-white rounded-card shadow p-6">
-        <h3 class="text-xl font-semibold mb-4">Requirements</h3>
-        
-        <div class="space-y-6">
-          <div v-for="req in requirements" :key="req.id" class="border-b border-gray-200 pb-6 last:border-b-0 last:pb-0">
-            <h4 class="text-lg font-medium mb-3">{{ REQUIREMENT_LABELS[req.key] }}</h4>
-            
-            <div class="space-y-3">
-              <!-- Status Dropdown -->
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                <select 
-                  v-model="editedRequirements[req.id].status"
-                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
-                >
-                  <option v-for="status in REQUIREMENT_STATUSES" :key="status" :value="status">
-                    {{ status.replace('_', ' ') }}
-                  </option>
-                </select>
-              </div>
-              
-              <!-- Message to Scout (shown only when status is needs_correction) -->
-              <div v-if="editedRequirements[req.id].status === 'needs_correction'">
-                <label class="block text-sm font-medium text-gray-700 mb-1">
-                  Message to Scout <span class="text-red-600">*</span>
-                </label>
-                <textarea 
-                  v-model="editedRequirements[req.id].message"
-                  rows="3"
-                  placeholder="Explain what needs to be corrected..."
-                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
-                  required
-                ></textarea>
-              </div>
-              
-              <!-- Coach Notes (private) -->
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Coach Notes (private)</label>
-                <textarea 
-                  v-model="editedRequirements[req.id].notes"
-                  rows="2"
-                  placeholder="Private notes for this requirement..."
-                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
-                ></textarea>
-              </div>
-              
-              <!-- Save Button -->
-              <button 
-                @click="saveRequirementStatus(req.id)"
-                class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors"
-              >
-                Save
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <PdfGenerationPanel :scout="scout" />
       
       <RouterLink to="/app/scouts" class="inline-block mt-6 text-brand-600 hover:underline">
         ← Back to scouts

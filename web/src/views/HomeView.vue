@@ -26,7 +26,7 @@ async function handlePing() {
 async function handleSignIn() {
   try {
     await authStore.signIn()
-    router.push({ name: 'app-home' })
+    router.push({ name: 'dashboard' })
   } catch (error) {
     console.error('Sign-in failed:', error)
   }
@@ -58,7 +58,7 @@ async function handleSignOut() {
     <div v-else class="mb-6">
       <p class="text-gray-700 mb-2">Signed in as: {{ authStore.user.email }}</p>
       <button 
-        @click="router.push({ name: 'app-home' })"
+        @click="router.push({ name: 'dashboard' })"
         class="px-4 py-2 bg-brand-600 text-white rounded hover:bg-brand-700"
       >
         Go to Dashboard

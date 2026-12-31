@@ -3,6 +3,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { getUnitStatus } from '@/lib/api/public'
+import PublicShell from '@/components/layout/PublicShell.vue'
 
 interface UnitScout {
   firstName: string
@@ -52,8 +53,9 @@ function getStageLabel(stage: string): string {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gray-50 py-8 px-4">
-    <div class="max-w-4xl mx-auto">
+  <PublicShell>
+    <div class="py-8 px-4">
+      <div class="max-w-4xl mx-auto">
       <!-- Loading State -->
       <div v-if="isLoading" class="text-center py-12">
         <p class="text-gray-600">Loading...</p>
@@ -119,6 +121,7 @@ function getStageLabel(stage: string): string {
           </p>
         </div>
       </div>
+      </div>
     </div>
-  </div>
+  </PublicShell>
 </template>

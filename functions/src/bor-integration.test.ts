@@ -6,7 +6,7 @@ describe('BOR Integration Tests', () => {
   describe('BOR Data Validation', () => {
     it('validates complete BOR data', () => {
       const validData = {
-        date: '2026-12-30',
+        date: '2027-01-15',
         time: '14:00',
         location: 'Scout Office, 123 Main St',
         attendees: [
@@ -23,7 +23,7 @@ describe('BOR Integration Tests', () => {
 
     it('rejects missing required fields', () => {
       const invalidData = {
-        date: '2026-12-30',
+        date: '2027-01-15',
         // missing time, location, attendees, outcome
       }
       
@@ -32,7 +32,7 @@ describe('BOR Integration Tests', () => {
 
     it('rejects empty attendees array', () => {
       const invalidData = {
-        date: '2026-12-30',
+        date: '2027-01-15',
         time: '14:00',
         location: 'Scout Office',
         attendees: [],
@@ -49,7 +49,7 @@ describe('BOR Integration Tests', () => {
       }))
       
       const invalidData = {
-        date: '2026-12-30',
+        date: '2027-01-15',
         time: '14:00',
         location: 'Scout Office',
         attendees,
@@ -61,7 +61,7 @@ describe('BOR Integration Tests', () => {
 
     it('rejects invalid email addresses', () => {
       const invalidData = {
-        date: '2026-12-30',
+        date: '2027-01-15',
         time: '14:00',
         location: 'Scout Office',
         attendees: [
@@ -76,7 +76,7 @@ describe('BOR Integration Tests', () => {
     it('rejects name that is too long', () => {
       const longName = 'a'.repeat(101)
       const invalidData = {
-        date: '2026-12-30',
+        date: '2027-01-15',
         time: '14:00',
         location: 'Scout Office',
         attendees: [
@@ -91,7 +91,7 @@ describe('BOR Integration Tests', () => {
     it('rejects location that is too long', () => {
       const longLocation = 'a'.repeat(201)
       const invalidData = {
-        date: '2026-12-30',
+        date: '2027-01-15',
         time: '14:00',
         location: longLocation,
         attendees: [
@@ -105,7 +105,7 @@ describe('BOR Integration Tests', () => {
 
     it('rejects HTML tags in location', () => {
       const dataWithHtml = {
-        date: '2026-12-30',
+        date: '2027-01-15',
         time: '14:00',
         location: '<script>alert("xss")</script>',
         attendees: [
@@ -119,7 +119,7 @@ describe('BOR Integration Tests', () => {
 
     it('rejects HTML tags in attendee names', () => {
       const dataWithHtml = {
-        date: '2026-12-30',
+        date: '2027-01-15',
         time: '14:00',
         location: 'Scout Office',
         attendees: [
@@ -174,7 +174,7 @@ describe('BOR Integration Tests', () => {
       
       outcomes.forEach(outcome => {
         const data = {
-          date: '2026-12-30',
+          date: '2027-01-15',
           time: '14:00',
           location: 'Scout Office',
           attendees: [{ name: 'John Smith', email: 'john@example.com' }],
@@ -187,7 +187,7 @@ describe('BOR Integration Tests', () => {
 
     it('rejects invalid outcome values', () => {
       const invalidData = {
-        date: '2026-12-30',
+        date: '2027-01-15',
         time: '14:00',
         location: 'Scout Office',
         attendees: [{ name: 'John Smith', email: 'john@example.com' }],
@@ -201,7 +201,7 @@ describe('BOR Integration Tests', () => {
   describe('Schema Validation', () => {
     it('borDataSchema validates correctly', () => {
       const validData = {
-        date: '2026-12-30',
+        date: '2027-01-15',
         time: '14:00',
         location: 'Scout Office',
         attendees: [{ name: 'John Smith', email: 'john@example.com' }],
@@ -213,7 +213,7 @@ describe('BOR Integration Tests', () => {
 
     it('borDataSchema rejects invalid data', () => {
       const invalidData = {
-        date: '2026-12-30',
+        date: '2027-01-15',
         time: '', // Empty time is invalid
         location: 'Scout Office',
         attendees: [{ name: 'John Smith', email: 'john@example.com' }],
@@ -227,7 +227,7 @@ describe('BOR Integration Tests', () => {
   describe('Edge Cases', () => {
     it('handles single attendee', () => {
       const data = {
-        date: '2026-12-30',
+        date: '2027-01-15',
         time: '14:00',
         location: 'Scout Office',
         attendees: [{ name: 'John Smith', email: 'john@example.com' }],
@@ -244,7 +244,7 @@ describe('BOR Integration Tests', () => {
       }))
       
       const data = {
-        date: '2026-12-30',
+        date: '2027-01-15',
         time: '14:00',
         location: 'Scout Office',
         attendees,
@@ -256,7 +256,7 @@ describe('BOR Integration Tests', () => {
 
     it('handles special characters in location', () => {
       const data = {
-        date: '2026-12-30',
+        date: '2027-01-15',
         time: '14:00',
         location: 'Scout Office - Room #5 (Building A)',
         attendees: [{ name: 'John Smith', email: 'john@example.com' }],
@@ -271,7 +271,7 @@ describe('BOR Integration Tests', () => {
       
       times.forEach(time => {
         const data = {
-          date: '2026-12-30',
+          date: '2027-01-15',
           time,
           location: 'Scout Office',
           attendees: [{ name: 'John Smith', email: 'john@example.com' }],

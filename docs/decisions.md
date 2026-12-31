@@ -21,3 +21,38 @@ Packages are installed with `--save-exact`. Pinned versions are recorded in `doc
 ## D4. Leap-day birthdays
 
 A scout born on February 29 has `eagleDeadline` of February 28 in the birthday year (the earlier, safer date). Confirm against your council's rule.
+
+## D5. PDF generation
+
+After BOR is passed, we want to generate a couple of PDF documents. The PDF source files are "Eagle_Advancement_Report_template.pdf" and "Eagle_Info_Card_2025_template.pdf". They're stored in the 
+
+For the template file "Eagle_Advancement_Report_template.pdf" 
+Field: unit_number
+Field: district
+Field: leader
+Field: address
+Field: city
+Field: state
+Field: zip
+Field: expiration_date
+Field: board_1
+Field: board_2
+Field: scout_name
+Field: bor_date
+Field: project_description
+Field: beneficiary
+Field: hours
+Field: cost
+
+
+"Eagle_Info_Card_2025_template.pdf". 
+Field: scout_name
+Field: bor_date
+Field: unit
+Field: district
+Field: project_description
+Field: beneficiary
+Field: beneficiary_address
+Field: parent_name_email
+Field: hours
+Field: cost

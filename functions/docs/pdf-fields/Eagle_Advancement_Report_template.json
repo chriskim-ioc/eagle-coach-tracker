@@ -1,0 +1,482 @@
+[
+  {
+    "name": "Date awards needed",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date this report forwarded to council service center",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Report received FOR COUNCIL SERVICE CENTER USE ONLY",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Certificates issued",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Mailed or issued to",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Record posted",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Record postedRow1",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Title",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award1",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award2",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award3",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award4",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award5",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#6",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned6",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award6",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#7",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned7",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award7",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#8",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned8",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award8",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#9",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned9",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award9",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#10",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned10",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award10",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#11",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned11",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award11",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#12",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned12",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award12",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#13",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned13",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award13",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#14",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned14",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award14",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#15",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned15",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award15",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#16",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned16",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award16",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#17",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned17",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award17",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#18",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned18",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award18",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#19",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned19",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award19",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#20",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned20",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award20",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#21",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned21",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award21",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#22",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned22",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award22",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#23",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned23",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award23",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#24",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned24",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award24",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#25",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned25",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award25",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#26",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned26",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award26",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#27",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned27",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award27",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#28",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned28",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award28",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#29",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned29",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award29",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#30",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned30",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award30",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#31",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned31",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award31",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "#32",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Date Award Earned32",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Badge of Rank Merit Badge or Award32",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Youth interviewed who are not advancing16",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Youth interviewed who are not advancing17",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Youth interviewed who are not advancing18",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Youth interviewed who are not advancing19",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Youth interviewed who are not advancing20",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Youth interviewed who are not advancing21",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Total different youth",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "awards",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "Group16",
+    "type": "PDFRadioGroup"
+  },
+  {
+    "name": "Signature3",
+    "type": "PDFSignature"
+  },
+  {
+    "name": "unit_number",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "district",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "leader",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "address",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "city",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "state",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "zip",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "expiration_date",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "board_1",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "board_2",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "scout_name",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "bor_date",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "project_description",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "beneficiary",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "hours",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "cost",
+    "type": "PDFTextField"
+  }
+]

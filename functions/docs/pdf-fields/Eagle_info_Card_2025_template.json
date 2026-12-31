@@ -1,0 +1,42 @@
+[
+  {
+    "name": "scout_name",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "bor_date",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "unit",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "district",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "project_description",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "beneficiary",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "beneficiary_address",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "parent_name_email",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "hours",
+    "type": "PDFTextField"
+  },
+  {
+    "name": "cost",
+    "type": "PDFTextField"
+  }
+]

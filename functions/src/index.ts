@@ -5,6 +5,7 @@ import { initializeApp } from 'firebase-admin/app'
 import { getFirestore, FieldValue } from 'firebase-admin/firestore'
 import { createToken, hashToken } from './tokens'
 import { REQUIREMENT_LABELS } from './shared/constants'
+import { generatePdfCallable } from './generatePdf'
 
 // Initialize Firebase Admin SDK
 initializeApp()
@@ -730,3 +731,6 @@ export const submitBor = onCall({
     return { error: 'Submission failed' }
   }
 })
+
+// Export the PDF generation callable function
+export { generatePdfCallable }

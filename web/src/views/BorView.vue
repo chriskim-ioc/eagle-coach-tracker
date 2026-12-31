@@ -3,6 +3,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useBorForm } from '../composables/useBorForm'
+import PublicShell from '@/components/layout/PublicShell.vue'
 
 const route = useRoute()
 const token = route.params.token as string
@@ -56,8 +57,9 @@ function handleReset() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gray-50 py-8">
-    <div class="mx-auto max-w-2xl px-4">
+  <PublicShell>
+    <div class="py-8">
+      <div class="mx-auto max-w-2xl px-4">
       <!-- Header -->
       <div class="mb-8 text-center">
         <h1 class="text-3xl font-bold text-gray-900">Board of Review</h1>
@@ -296,6 +298,7 @@ function handleReset() {
           </div>
         </dl>
       </div>
+      </div>
     </div>
-  </div>
+  </PublicShell>
 </template>
